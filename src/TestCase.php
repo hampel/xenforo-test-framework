@@ -36,7 +36,8 @@ abstract class TestCase extends BaseTestCase
 	use Concerns\UsesReflection;
 
 	/**
-	 * The XenForo application instance. Null until setUp() boots one.
+	 * The XenForo application instance. Null until setUp() boots one, so read it through app(),
+	 * which returns the application and never null.
 	 *
 	 * @var App|null
 	 */
