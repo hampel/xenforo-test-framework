@@ -107,8 +107,9 @@ trait InteractsWithCommands
 	 *
 	 * @param string|null $addOnId - defaults to the add-on the test class isolates, when it names one
 	 *
-	 * @return string[] the classes XenForo would list as commands, which is not every class the
-	 *                  walk loaded - what the runner skips is skipped here too and left out
+	 * @return array<int, class-string<Command>> the classes XenForo would list as commands, which
+	 *                                           is not every class the walk loaded - what the
+	 *                                           runner skips is skipped here too and left out
 	 */
 	protected function assertConsoleCommandsLoad($addOnId = null)
 	{
@@ -158,7 +159,7 @@ trait InteractsWithCommands
 
 			$reflection = new \ReflectionClass($class);
 
-			if (!$reflection->isInstantiable() || !$reflection->isSubclassOf(Command::class))
+			if (!$reflection->isInstantiable() || !is_subclass_of($class, Command::class))
 			{
 				continue;
 			}

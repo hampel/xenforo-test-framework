@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.41.9 (unreleased)
+
+* `assertConsoleCommandsLoad()` declares that it returns command class names, where it declared
+  `string[]`, so PHPStan lets an entry be instantiated and called as a Symfony `Command`
+
 ## 5.41.8 (2026-11-27)
 
 * `getHttpRequests()`, `getHttpHistory()`, `getErrors()` and `getExceptions()` declare what they

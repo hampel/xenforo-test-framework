@@ -60,5 +60,7 @@ class CallbackShapesFixture extends TestCase
 		$this->getErrors()[0]['no_such_key']; // expect: reported
 		$this->getExceptions()[0]['raw_exception']->getCode(); // expect: clean
 		$this->getExceptions()[0]['no_such_key']; // expect: reported
+		(new ($this->assertConsoleCommandsLoad()[0])())->getName(); // expect: clean
+		(new ($this->assertConsoleCommandsLoad()[0])())->noSuchMethod(); // expect: reported
 	}
 }
