@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.43.2
+## 5.43.2 (2026-11-30)
 
 * `README.md` describes running an add-on's suite in a disposable forum built with XenForo's
   command line tool
