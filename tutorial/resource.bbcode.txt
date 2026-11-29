@@ -409,6 +409,8 @@ A bash alias makes this quicker:
 
 Read the exit code, not the summary line: a run failing on a deprecation still prints [ICODE]OK, but there were issues![/ICODE]. And [ICODE]phpunit | tail[/ICODE] reports [ICODE]tail[/ICODE]'s exit code, not PHPUnit's.
 
+To run your suite on a forum of its own rather than a shared development forum, see [URL='https://github.com/hampel/xenforo-test-framework#running-in-a-disposable-forum']Running in a disposable forum[/URL]: a Docker instance built with XenForo's command line tool, with your addon mounted read-only.
+
 [B][SIZE=6]10. Framework Documentation[/SIZE][/B]
 
 [LIST]

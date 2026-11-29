@@ -129,6 +129,10 @@ A: Your test wrote a registry row the rest of the forum also writes, inside its 
 
 A: Saving an [ICODE]XF:User[/ICODE] rewrites that user's rows in that table, and the delete that precedes the insert locks the index gap above the last row for the rest of the transaction — so two tests creating users against the same database deadlock there even on different user ids. [ICODE]createEntity('XF:User')[/ICODE] reaches it as well as [ICODE]createUserAccount()[/ICODE], and [ICODE]fakesRegistry()[/ICODE] does not cover it. Saving a user is the most contended write this framework makes and a transaction does not make it reliable: it is dependable against a forum nothing else is writing to, and intermittent against a shared one. Where a test needs a visitor rather than a row, [ICODE]actingAsMember()[/ICODE] builds one in memory and touches nothing.
 
+[B]Q: Should I run my unit tests in Docker?[/B]
+
+A: It helps, and it does not replace [ICODE]UsesDatabaseTransactions[/ICODE]. A forum of its own keeps other addons, cron and other suites out of your run, so the two intermittent failures above have nothing to collide with. But its database lasts between runs, so tests still need the rollback; it has only the addons you install, so a clash with another addon goes unseen; and it takes a minute or two to build, so it suits a pre-release check more than every edit. [URL='https://github.com/hampel/xenforo-test-framework#running-in-a-disposable-forum']The README[/URL] has the steps.
+
 [B]Q: [ICODE]makeEntity()[/ICODE] throws saying the entity did not take a value[/B]
 
 A: XenForo verifies many columns as they are set rather than at save time — a unique key already in use, an invalid email, a username below the minimum length — and records a failure instead of throwing. The value was simply missing before; it now fails loudly. Use [ICODE]setTrusted()[/ICODE] to set one anyway.
