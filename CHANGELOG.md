@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.42.0 (unreleased)
+
+* `assertAddOnClassExtensionsApply()` takes a second argument, a list of extended classes the
+  forum may not have. An extension on a listed class is left out when the forum has no such class
+  and checked as before when it has, so an add-on with an optional integration can use the
+  assertion on a forum without the other add-on. A listed class that no extension is registered
+  against is refused with a `LogicException`
+
 ## 5.41.9 (2026-11-29)
 
 * `assertConsoleCommandsLoad()` declares that it returns command class names, where it declared

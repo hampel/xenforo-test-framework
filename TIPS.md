@@ -296,6 +296,26 @@ a mutation that was refused at compile time has proved nothing either way. The p
 read-only ones, `can`, `get`, `has`, `is` and their kin, which is also why a modification calling
 `canUseSomething()` on a visitor missing an extension gets far enough to raise an error at all.
 
+## Read the test count when a mutation check runs through `--filter`
+
+A mutation check is two runs of one test: it fails with the code broken and passes with the code
+restored. Narrowing those runs with `--filter` adds a third outcome that looks like the first. **A
+filter that matches nothing runs no tests, and with `failOnEmptyTestSuite` that exits 1** - so the
+broken run exits 1 whether the test caught the mutation or was never collected.
+
+A data set is the usual way to get there. PHPUnit names such a test
+`test_form_posts with data set "delete advert"`, which ends in a quote, so a pattern anchored on
+the data set's name matches nothing:
+
+```bash
+vendor/bin/phpunit --filter '/form_posts.*delete advert$/'      # No tests executed!
+vendor/bin/phpunit --filter 'test_form_posts@delete advert'     # OK (1 test, 1 assertion)
+```
+
+Read the count in both runs, not only the exit code: `OK (1 test, ...)` with the code restored,
+and `Tests: 1, ... Failures: 1` with it broken. Run the restored one first, since it is the run
+that shows the filter selects the test.
+
 ## If you aren't asserting, you aren't testing
 
 Use asserts liberally, and give them messages so a failure in a large suite is easy to locate. Test

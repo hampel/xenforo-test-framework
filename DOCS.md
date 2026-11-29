@@ -2388,6 +2388,8 @@ development output as well as on a development one.
 ##### Parameters:
 
 * `addOnId` - optional - defaults to the add-on `$addonsToLoad` isolates, when it names exactly one
+* `mayBeAbsent` - optional - classes your add-on extends as an optional integration, which the
+  forum may not have
 
 ##### Example:
 
@@ -2397,6 +2399,21 @@ public function test_every_class_extension_this_addon_registers_applies()
     $this->assertAddOnClassExtensionsApply();
 }
 ```
+
+**An extension on a class from an add-on the forum may not have is named in the second argument.**
+Without it, such an extension fails the assertion on a forum that lacks the other add-on, though
+it is correctly doing nothing there:
+
+```php
+$this->assertAddOnClassExtensionsApply(null, [
+    'OtherVendor\OtherAddOn\Service\Thing', // optional integration
+]);
+```
+
+A listed class is left out only when the forum has no such class. Where the forum has it, the
+extension is checked like any other, so the list never hides an extension that should apply. A
+listed class that none of your extensions is registered against is refused, as is a list that
+leaves nothing to check.
 
 **A more derived resolution still counts as applied.** Where another add-on extends the same class,
 the resolution is the most derived class in the chain and yours is an ancestor of it.

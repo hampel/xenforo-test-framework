@@ -229,12 +229,20 @@ trait InteractsWithContainer
 	 * an import leaves, which this does not - so the two are complementary rather than one
 	 * replacing the other.
 	 *
+	 * **An extension on a class from an add-on the forum may not have is named, never guessed.**
+	 * A class listed in $mayBeAbsent is left out when the forum has no such class, and checked like
+	 * any other when it has. Leaving out every missing class would pass over a class a XenForo
+	 * release removed, which is half of what this guards, so the list is explicit, and a listed
+	 * class no extension is registered against is refused rather than left to go stale.
+	 *
 	 * @param string|null $addOnId - defaults to the add-on $addonsToLoad isolates, when it names one
+	 * @param array<int, string> $mayBeAbsent - classes extended as an optional integration, which
+	 *                                          this forum may not have
 	 *
 	 * @return array<string, string> - the class each extension was registered against, mapped to
 	 *                                 what it resolved to
 	 */
-	protected function assertAddOnClassExtensionsApply($addOnId = null)
+	protected function assertAddOnClassExtensionsApply($addOnId = null, array $mayBeAbsent = [])
 	{
 		$addOnId = $addOnId ?: $this->soleIsolatedAddOnId('whose class extensions to check');
 
@@ -291,11 +299,36 @@ trait InteractsWithContainer
 			);
 		}
 
+		$mayBeAbsent = array_map(fn ($class) => ltrim($class, '\\'), $mayBeAbsent);
+		$registered = array_map(fn ($row) => ltrim($row['from_class'], '\\'), $rows);
+
+		foreach ($mayBeAbsent AS $class)
+		{
+			if (!in_array($class, $registered, true))
+			{
+				throw new \LogicException(
+					"'$class' is listed as a class this forum may not have, but '$addOnId' registers"
+					. ' no active class extension against it, so the entry exempts nothing. Remove'
+					. ' it from the list, or correct the class name.'
+				);
+			}
+		}
+
 		$applied = [];
 		$absent = [];
 
 		foreach ($rows AS $row)
 		{
+			// a listed class is left out only when the forum has no such class, resolved through
+			// XenForo's alias map as extendClass() does. Where the class is there, the extension
+			// is checked like any other
+			$from = ltrim($row['from_class'], '\\');
+
+			if (in_array($from, $mayBeAbsent, true) && !class_exists(\XF::getClassForAlias($from)))
+			{
+				continue;
+			}
+
 			// extendClass() is the resolution path XenForo uses. Never class_exists() the
 			// to_class to check it: that autoloads the extension outside the resolution path,
 			// where the XFCP_ proxy it extends has not been declared, and is a fatal
@@ -310,6 +343,15 @@ trait InteractsWithContainer
 				$absent[] = $row['from_class'] . ' resolves to ' . $resolved
 					. ', so ' . $row['to_class'] . ' never runs';
 			}
+		}
+
+		if (!$applied && !$absent)
+		{
+			throw new \LogicException(
+				"Every active class extension of '$addOnId' is against a class listed as one this"
+				. ' forum may not have, and none of those classes is here, so there is nothing to'
+				. ' assert and this would pass having checked nothing.'
+			);
 		}
 
 		PHPUnit::assertSame(

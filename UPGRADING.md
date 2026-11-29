@@ -5,6 +5,12 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.42.0
+
+Nothing to do. An add-on that extends a class from another add-on as an optional integration, and
+could not use `assertAddOnClassExtensionsApply()` on a forum without that add-on, can now name
+the class in the second argument.
+
 ## 5.41.9
 
 Nothing to do. A check that each class `assertConsoleCommandsLoad()` returns is a `Command`,
@@ -147,7 +153,9 @@ grep -rn 'function runDeferred(' tests/
 
 A test that calls `\XF::triggerRunOnce()` itself keeps working. Replace the call with
 `runDeferred()`: an exception in deferred work then fails the test instead of being logged with a
-rollback, and XenForo's `autoJobRun` registry write stays out of the test's transaction.
+rollback, and XenForo's `autoJobRun` registry write stays out of the test's transaction. A test
+that asserts on what the deferred work produces fails either way, on that assertion; the exception
+decides the result only where nothing is asserted afterwards.
 
 ```bash
 grep -rn 'triggerRunOnce' tests/

@@ -82,6 +82,82 @@ class ClassExtensionsApplyTest extends TestCase
 		}
 	}
 
+	public function test_a_listed_class_the_forum_does_not_have_is_left_out()
+	{
+		$base = Fixtures\ExtendableThingM::class;
+		$extension = Fixtures\Ext\ExtendableThingM::class;
+		$missing = 'ZzProbe\NotInstalled\Thing';
+
+		// an optional integration: an extension on a class from an add-on this forum lacks,
+		// beside one that applies
+		$this->givenTheProbeAddOnIsInstalled();
+		$this->givenRegisteredExtension($base, $extension);
+		$this->givenRegisteredExtension($missing, 'ZzProbe\Extensions\NotInstalled\Thing');
+		$this->app()->extension()->addClassExtension($base, $extension);
+
+		// unlisted, it is a failure like any other extension that does not apply
+		try
+		{
+			$this->assertAddOnClassExtensionsApply(self::PROBE_ADDON);
+			$this->fail('an unlisted extension on a missing class should have failed the assertion');
+		}
+		catch (ExpectationFailedException $e)
+		{
+			$this->assertStringContainsString($missing, print_r($e->getComparisonFailure()->getActual(), true));
+		}
+
+		$applied = $this->assertAddOnClassExtensionsApply(self::PROBE_ADDON, [$missing]);
+
+		$this->assertSame([$base => $extension], $applied);
+	}
+
+	public function test_a_listed_class_the_forum_has_is_still_checked()
+	{
+		$base = Fixtures\ExtendableThingK::class;
+		$extension = 'ZzProbe\Extensions\XF\ExtendableThingK';
+
+		// the class is here and the extension does not apply, so listing it exempts nothing
+		$this->givenTheProbeAddOnIsInstalled();
+		$this->givenRegisteredExtension($base, $extension);
+
+		try
+		{
+			$this->assertAddOnClassExtensionsApply(self::PROBE_ADDON, [$base]);
+		}
+		catch (ExpectationFailedException $e)
+		{
+			$this->assertStringContainsString($base, print_r($e->getComparisonFailure()->getActual(), true));
+
+			return;
+		}
+
+		$this->fail('a listed class that exists should still have been checked');
+	}
+
+	public function test_a_listed_class_no_extension_is_registered_against_is_refused()
+	{
+		$this->givenTheProbeAddOnIsInstalled();
+		$this->givenRegisteredExtension(Fixtures\ExtendableThingK::class, 'ZzProbe\Nope');
+
+		$this->expectException(\LogicException::class);
+		$this->expectExceptionMessage('registers no active class extension against it');
+
+		$this->assertAddOnClassExtensionsApply(self::PROBE_ADDON, ['ZzProbe\NotInstalled\Thing']);
+	}
+
+	public function test_an_add_on_whose_every_extension_is_left_out_is_refused()
+	{
+		$missing = 'ZzProbe\NotInstalled\Thing';
+
+		$this->givenTheProbeAddOnIsInstalled();
+		$this->givenRegisteredExtension($missing, 'ZzProbe\Extensions\NotInstalled\Thing');
+
+		$this->expectException(\LogicException::class);
+		$this->expectExceptionMessage('none of those classes is here');
+
+		$this->assertAddOnClassExtensionsApply(self::PROBE_ADDON, [$missing]);
+	}
+
 	public function test_an_id_that_matches_no_installed_add_on_says_so()
 	{
 		// the likelier of the two refusals, and saying 'registers no active class extension' of a
