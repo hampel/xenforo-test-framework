@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.43.0 (unreleased)
+## 5.43.0 (2026-11-29)
 
 * `collectDeprecations()` returns the PHP deprecations an add-on's code causes while a callback
   runs, which XenForo's boot otherwise hides from a test, and `assertNoDeprecations()` fails on
