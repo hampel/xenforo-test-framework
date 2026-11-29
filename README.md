@@ -849,6 +849,65 @@ alias u="./vendor/bin/phpunit"
 
 ... so all I need to do is change directory to my addon root and then just run the `u` command to execute my unit tests.
 
+### Running in a disposable forum
+
+A development forum is shared: other add-ons are installed on it, its cron runs while your tests do, and another
+suite may be using it. A transaction keeps one test's rows away from the next test. A forum of its own keeps a whole
+run away from everything else.
+
+XenForo's command line tool, [xenforo-ltd/cli](https://github.com/xenforo-ltd/cli), builds one in Docker: an instance
+with its own database, in a directory of your choosing. Create an instance as that tool describes, on the PHP version
+your addon's `vendor/` directory was installed with, then add two files to it before starting it.
+
+`compose.override.yaml` mounts your addon into the instance, read-only:
+
+```yaml
+services:
+  xf:
+    volumes:
+      - /srv/www/xenforo/src/addons/Vendorly/Addonista:/var/www/html/src/addons/Vendorly/Addonista:ro
+```
+
+`src/config.override.php` tells the instance to leave the addon's development output alone:
+
+```php
+<?php
+
+$config['development']['skipAddOns'] = ['Vendorly/Addonista'];
+```
+
+The instance runs in development mode, and without that setting it reads your addon's `_output/` rather than
+`_data/`, and the install ends in an error against the read-only mount. With it, the addon installs from `_data/`, as
+a released addon does - so run `xf-addon:export` on your development forum first if templates, phrases or anything
+else in `_output/` changed since the last export.
+
+Start the instance, install the addon and run the suite:
+
+```bash
+$ xf up
+$ xf xf:addon-install --no-interaction Vendorly/Addonista
+$ xf compose run --rm --user "$(id -u):$(id -g)" \
+    -w /var/www/html/src/addons/Vendorly/Addonista \
+    xf vendor/bin/phpunit --cache-directory /tmp/phpunit-cache
+```
+
+Each part of the last command is needed:
+
+- `--user` runs PHPUnit as you. The container otherwise runs it as root.
+- `-w` runs it from the addon root. `$rootDir` in `tests/TestCase.php` is relative to the working directory, and from
+  anywhere else every test errors with `Failed opening required '../../../../src/XF.php'`.
+- `--cache-directory` moves PHPUnit's cache out of the addon, which is mounted read-only. Without it the tests run and
+  PHPUnit warns that it cannot write its result cache.
+
+Three things to know about a run like this:
+
+- **It does not replace `UsesDatabaseTransactions`.** The instance's database lasts from one run to the next, so a
+  test that commits rows leaves them for every test after it.
+- **The forum has only the addons you install.** A test that depends on another addon needs that addon installed in
+  the instance, and a clash between your addon and one on your development forum will not show up here.
+- **Docker creates the mount point as an empty directory owned by root** inside the instance directory, which
+  deleting the instance directory as yourself cannot remove.
+
 ## 11. Framework Documentation
 
 - [DOCS.md](DOCS.md) — the API reference, one section per helper

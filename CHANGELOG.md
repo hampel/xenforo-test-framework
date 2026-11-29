@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.43.2
+
+* `README.md` describes running an add-on's suite in a disposable forum built with XenForo's
+  command line tool
+
 ## 5.43.1 (2026-11-29)
 
 * `renderReplyPage()` and `dispatch()` give an admin page the navigation of the current visitor.
