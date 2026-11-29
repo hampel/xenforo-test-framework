@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.44.0
+## 5.44.0 (2026-11-30)
 
 * PHPUnit 13 is supported, alongside 10.5, 11 and 12. `phpunit/phpunit` is now
   `^10.5|^11.0|^12.0|^13.0`; PHPUnit 13 needs PHP 8.4
