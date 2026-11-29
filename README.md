@@ -26,7 +26,7 @@ v4 and v5 support the same XenForo and PHP versions; v5 is the current line, and
 v5 runs on PHPUnit 10.5, 11 and 12. PHPUnit 13 is not yet supported: from 13.2 it reports every test that boots
 XenForo as risky, because XenForo's boot closes PHPUnit's output buffer, and `failOnRisky` then fails the run.
 
-Put the version you picked in your addon's `require-dev` as `^5.41`, `^3.0` and so on - the installation section below
+Put the version you picked in your addon's `require-dev` as `^5.42`, `^3.0` and so on - the installation section below
 shows the whole file.
 
 ## Upgrading
@@ -545,7 +545,7 @@ use Composer, you can simply create a `composer.json` file with the following in
 ```json
 {
     "require-dev": {
-        "hampel/xenforo-test-framework": "^5.41",
+        "hampel/xenforo-test-framework": "^5.42",
         "nesbot/carbon": "^3.0"
     },
     "autoload-dev": {

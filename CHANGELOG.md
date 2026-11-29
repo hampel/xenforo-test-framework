@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.42.0 (unreleased)
+## 5.42.0 (2026-11-29)
 
 * `assertAddOnClassExtensionsApply()` takes a second argument, a list of extended classes the
   forum may not have. An extension on a listed class is left out when the forum has no such class
