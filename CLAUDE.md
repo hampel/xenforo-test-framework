@@ -83,6 +83,26 @@ constraint, and runs the integration suite there, leaving this tree's `vendor/` 
 The CI `lowest` job only proves the declared constraints *resolve*, since CI has no forum. A
 constraint can resolve and still fail at runtime, so run this before tagging.
 
+### And on a forum of its own, where nothing skips
+
+```bash
+XF_ZIP=/path/to/xenforo_2.3.x_full.zip composer check:sandbox
+```
+
+It builds a disposable XenForo in Docker with XenForo's own command line tool
+([xenforo-ltd/cli](https://github.com/xenforo-ltd/cli), `xf` unless `XF_CLI` names it), installs
+the fixture add-on from `integration/sandbox/`, runs the suite inside the container against that
+forum, and removes the lot. It needs Docker, that tool and a full XenForo zip.
+
+**A few tests need an add-on on the forum to have anything to assert on**: an `app_setup`
+listener, a class extension on a pre-2.3 class name, a template modification that applies and one
+that is disabled. On the forum `XF_ROOT` names they use whatever is installed and skip when there
+is none. The fixture add-on supplies each, so this run passes `--fail-on-skipped`: **a new test
+that skips here needs the fixture extended, not the flag removed.**
+
+The fixture ships `_data/` alone and is copied into the forum, never mounted, so installing it
+cannot write to this tree. Do not install it on a forum other suites use.
+
 **Check a change to the fakes against the integration suite.** Their defects are invisible to
 PHPStan.
 

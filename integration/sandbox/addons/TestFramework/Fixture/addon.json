@@ -1,0 +1,19 @@
+{
+    "legacy_addon_id": "",
+    "title": "Test framework fixture",
+    "description": "What the integration suite needs an add-on on the forum for. Installed by bin/check-sandbox.",
+    "version_id": 1000070,
+    "version_string": "1.0.0",
+    "dev": "",
+    "dev_url": "",
+    "faq_url": "",
+    "support_url": "",
+    "extra_urls": [],
+    "require": {
+        "XF": [
+            2030070,
+            "XenForo 2.3.0+"
+        ]
+    },
+    "icon": ""
+}

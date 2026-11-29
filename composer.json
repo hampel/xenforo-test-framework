@@ -68,6 +68,10 @@
 		"generate": "XF_ROOT=${XF_ROOT:?set XF_ROOT to your XenForo root, eg XF_ROOT=/srv/www/myforum} xenforo-phpstan generate",
 		"integration": "phpunit -c integration/phpunit.xml",
 		"check:lowest": "bash bin/check-lowest",
+		"check:sandbox": [
+			"Composer\\Config::disableProcessTimeout",
+			"bash bin/check-sandbox"
+		],
 		"format": "php-cs-fixer fix",
 		"format:check": "php-cs-fixer fix --dry-run --diff"
 	},

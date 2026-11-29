@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+#
+# Run the integration suite against a forum of its own: a disposable XenForo in Docker, built
+# from a XenForo zip by XenForo's command line tool (xenforo-ltd/cli), with the fixture add-on
+# in integration/sandbox/ installed. A release step someone runs, not a check that runs itself.
+#
+# The suite otherwise runs against whatever forum XF_ROOT names, and a handful of its tests
+# need an add-on there to have anything to assert on: a listener, a class extension, a
+# template modification. On a forum without one they skip. Here the fixture add-on supplies
+# each, so a skip is a failure, and nothing else using a shared forum can interfere.
+#
+#     XF_ZIP=/path/to/xenforo_2.3.x_full.zip composer check:sandbox
+#
+# XF_ZIP       a full XenForo zip - the licensed source, which this package cannot supply
+# XF_CLI       the XenForo command line tool; 'xf' unless set
+# PHP_VERSION  the PHP the forum runs; this machine's unless set, since vendor/ was
+#              resolved for it
+# KEEP_SANDBOX set to keep the instance afterwards, and be told where it is
+#
+# Arguments are passed to PHPUnit.
+
+set -euo pipefail
+
+cli="${XF_CLI:-xf}"
+addon="TestFramework/Fixture"
+
+if [ -z "${XF_ZIP:-}" ] || [ ! -f "$XF_ZIP" ]
+then
+	echo "XF_ZIP is not set to a file - point it at a full XenForo zip" >&2
+	exit 2
+fi
+
+for tool in docker unzip "$cli"
+do
+	if ! command -v "$tool" > /dev/null
+	then
+		echo "'$tool' is not installed - see https://github.com/xenforo-ltd/cli for the XenForo tool" >&2
+		exit 2
+	fi
+done
+
+package="$(cd "$(dirname "$0")/.." && pwd)"
+
+if [ ! -x "$package/vendor/bin/phpunit" ]
+then
+	echo "No vendor/bin/phpunit in $package - run composer install first" >&2
+	exit 2
+fi
+
+php_version="${PHP_VERSION:-$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')}"
+instance="xftf-sandbox-$$"
+work="${TMPDIR:-/tmp}/$instance"
+
+mkdir "$work"
+
+teardown()
+{
+	if [ -n "${KEEP_SANDBOX:-}" ]
+	then
+		echo
+		echo "kept: $work"
+		return
+	fi
+
+	cd "$work"
+	"$cli" compose down -v --remove-orphans > /dev/null 2>&1 || true
+	cd /
+	rm -rf "${work:?}" || echo "could not remove $work" >&2
+	docker rmi "xf:$instance" > /dev/null 2>&1 || true
+}
+trap teardown EXIT
+
+# run in the forum's container as this user, from the package, against the forum
+inside()
+{
+	"$cli" compose exec -T --user "$(id -u):$(id -g)" -w /opt/package \
+		-e XF_ROOT=/var/www/html xf "$@"
+}
+
+echo "==> a forum in $work, on PHP $php_version"
+unzip -q "$XF_ZIP" 'upload/*' -d "$work/.zip"
+(shopt -s dotglob && mv "$work/.zip/upload/"* "$work/")
+rm -rf "$work/.zip"
+
+# a copy, so that nothing the forum does to an installed add-on reaches the working tree
+mkdir -p "$work/src/addons/${addon%/*}"
+cp -R "$package/integration/sandbox/addons/$addon" "$work/src/addons/$addon"
+
+cd "$work"
+"$cli" init . --existing > init.log 2>&1
+
+# no web server, cache or mail sink: the suite needs the application and its database only,
+# and nothing is published on a port that another instance might hold
+sed -i 's/^XF_CONTEXTS=.*/XF_CONTEXTS=mysql:development/' .env
+echo "PHP_VERSION=$php_version" >> .env
+
+cat > compose.override.yaml <<YAML
+services:
+  xf:
+    volumes:
+      - $package:/opt/package:ro
+YAML
+
+# the forum runs in development mode, which reads an add-on's _output/ directory; the fixture
+# ships _data/ alone, as a released add-on does, and this makes the forum install from it
+cat > src/config.override.php <<PHP
+<?php
+
+\$config['development']['skipAddOns'] = ['$addon'];
+PHP
+
+chmod 777 data internal_data
+
+echo "==> starting it"
+"$cli" up > up.log 2>&1 || { cat up.log >&2; exit 1; }
+
+if grep -q '✗' up.log
+then
+	cat up.log >&2
+	exit 1
+fi
+
+tries=0
+until "$cli" compose exec -T mysql mariadb -uxf -ppassword -e 'SELECT 1' > /dev/null 2>&1
+do
+	tries=$((tries + 1))
+
+	if [ "$tries" -gt 60 ]
+	then
+		echo "the database did not come up" >&2
+		exit 1
+	fi
+
+	sleep 2
+done
+
+echo "==> installing XenForo"
+"$cli" xf:install --no-interaction --clear --user=admin --email=admin@example.com \
+	--title="Test framework sandbox" --url=http://localhost \
+	--password="$(head -c 18 /dev/urandom | base64)" > install.log 2>&1 \
+	|| { tail -20 install.log >&2; exit 1; }
+
+echo "==> installing the fixture add-on"
+timeout 180 "$cli" xf:addon-install --no-interaction "$addon" > addon.log 2>&1 \
+	|| { tail -20 addon.log >&2; exit 1; }
+
+echo "==> generating what PHPStan needs to know about the forum"
+inside vendor/bin/xenforo-phpstan generate > generate.log 2>&1 \
+	|| { tail -20 generate.log >&2; exit 1; }
+
+echo "==> integration suite"
+set +e
+# the cache directory, because the package is mounted read-only
+inside vendor/bin/phpunit -c integration/phpunit.xml --cache-directory /tmp/phpunit-cache \
+	--fail-on-skipped "$@"
+status=$?
+set -e
+
+echo
+if [ "$status" -eq 0 ]
+then
+	echo "PASS - the suite runs on a forum of its own, and nothing skipped"
+else
+	echo "FAIL - exit $status" >&2
+fi
+
+exit "$status"

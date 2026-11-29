@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<template_modifications>
+  <modification type="public" template="testframework_fixture" modification_key="testframework_fixture_applies" description="A modification that applies" execution_order="10" enabled="1" action="str_replace">
+    <find><![CDATA[FIXTURE_ORIGINAL]]></find>
+    <replace><![CDATA[FIXTURE_MODIFIED]]></replace>
+  </modification>
+  <modification type="public" template="testframework_fixture" modification_key="testframework_fixture_disabled" description="A modification that is switched off" execution_order="10" enabled="0" action="str_replace">
+    <find><![CDATA[FIXTURE_ORIGINAL]]></find>
+    <replace><![CDATA[FIXTURE_DISABLED]]></replace>
+  </modification>
+</template_modifications>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+  <template type="public" title="testframework_fixture" version_id="1000070" version_string="1.0.0"><![CDATA[<div class="testframework-fixture">FIXTURE_ORIGINAL</div>]]></template>
+</templates>
