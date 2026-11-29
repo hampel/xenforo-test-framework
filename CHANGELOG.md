@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.43.1
+## 5.43.1 (2026-11-29)
 
 * `renderReplyPage()` and `dispatch()` give an admin page the navigation of the current visitor.
   A second admin page in one test, rendered or dispatched as an administrator with different
