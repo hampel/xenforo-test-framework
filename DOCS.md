@@ -110,6 +110,32 @@ return \XF::setupApp('Hampel\Testing\App', ['xf-addons' => $this->addonsToLoad])
 If `$addonsToLoad` is set and the application is booted without it, `TestCase` throws a
 `LogicException`.
 
+**XenForo is started once, before the first test.** `TestCase::setUpBeforeClass()` calls
+`\XF::start()` on the `$rootDir` your `tests/TestCase.php` declares, and each test's boot builds
+its application on that. A test class that declares its own `setUpBeforeClass()` calls the
+parent's first:
+
+```php
+public static function setUpBeforeClass(): void
+{
+	parent::setUpBeforeClass();
+
+	// ...
+}
+```
+
+`\XF::start()` closes every open output buffer, and inside a test one of them is PHPUnit's. From
+PHPUnit 13.2 a test that happens in is reported as risky, which `failOnRisky` turns into a failed
+run. Three kinds of test class start XenForo inside a test:
+
+* one whose own `createApplication()` calls `\XF::start()` - call `parent::createApplication()`
+  instead, or delete the method
+* one whose `setUpBeforeClass()` does not call the parent's
+* one given `#[RunTestsInSeparateProcesses]`, because PHPUnit calls `setUpBeforeClass()` inside
+  the test there
+
+Up to PHPUnit 13.1 none of the three is reported.
+
 ### assertBbCode
 Helper function for testing custom BBCode functions. Simply pass it some BBCode, tell it how you
 want it parsed and then you can pass the expected HTML output to validate that your BBCode is being converted as

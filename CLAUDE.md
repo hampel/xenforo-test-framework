@@ -83,6 +83,18 @@ constraint, and runs the integration suite there, leaving this tree's `vendor/` 
 The CI `lowest` job only proves the declared constraints *resolve*, since CI has no forum. A
 constraint can resolve and still fail at runtime, so run this before tagging.
 
+### One tree holds one PHPUnit, and the package supports four
+
+```bash
+XF_ROOT=/srv/www/myforum composer check:phpunit -- '^12.0'
+XF_ROOT=/srv/www/myforum PHP=php8.3 composer check:phpunit -- '^11.0'
+```
+
+`composer update` installs the newest PHPUnit the PHP it ran on allows: 13 on PHP 8.4 and later,
+12 on 8.3. This copies the working tree, resolves the PHPUnit line named, optionally with another
+PHP binary, and runs the integration suite there. Before a release, run it for each major that
+`composer check` and `check:lowest` did not cover.
+
 ### And on a forum of its own, where nothing skips
 
 ```bash
@@ -189,11 +201,29 @@ the fix is a new tag on the matching branch, never a runtime version check.
 
 ## Architecture
 
-Boot path: `Hampel\Testing\TestCase::createApplication()` requires `{$rootDir}/src/XF.php`, calls
-`\XF::start()`, then
+Boot path: `Hampel\Testing\TestCase::setUpBeforeClass()` calls `\XF::start()` once per process,
+on the default of the test class's `$rootDir`. Each test's `createApplication()` then requires
+`{$rootDir}/src/XF.php`, repeats the steps of `\XF::start()` apart from two, and calls
 `\XF::setupApp(Hampel\Testing\App::class, ['xf-addons' => $this->addonsToLoad])`.
 It is an ordinary method; a consumer's own `CreatesApplication` trait still overrides it, because a
 trait method beats an inherited one. `integration/LegacyCreatesApplicationTest.php` pins that.
+
+**`\XF::start()` must not run inside a test.** `XF::standardizeEnvironment()` closes every open
+output buffer, PHPUnit's among them, and from PHPUnit 13.2 a test that closes it is risky even
+when another is opened in its place. So the per-test boot skips that call and the require of
+`src/utf8.php` (which XenForo 2.3.0 cannot survive twice), and puts back the four settings
+`standardizeEnvironment()` made as the first start left them: PHPUnit lowers `error_reporting` for
+the length of a test, and without the restore XenForo's handler never sees a template error.
+
+Three kinds of test class still start XenForo inside a test, and each is pinned by a probe that
+`integration/` runs in a process of its own, reading either outcome from its output: a consumer's
+own `createApplication()` calling `\XF::start()`, a `setUpBeforeClass()` that skips the parent's,
+and `#[RunTestsInSeparateProcesses]`, where PHPUnit calls `setUpBeforeClass()` inside the test.
+`refreshApplication()` puts the closed buffers back for those, which is enough up to 13.1.
+
+**The harness hands its root over** (`integration/TestCase::setUpBeforeClass()`), because it comes
+from the environment. The path a consumer takes, the declared default, is exercised only by
+`test_a_suite_that_declares_its_root_is_started_from_the_declaration`.
 
 `Hampel\Testing\App` extends `XF\App` to make the container usable from PHPUnit — it forces the CLI
 class type with a `public` default, allows manual jobs, and makes `run()` throw. Its `setup()`
@@ -232,9 +262,10 @@ container closure reads it.
 
 `Hampel\Testing\TestCase` composes the `Concerns\*` traits and drives the lifecycle:
 
-- `setUp()` → `refreshApplication()` (wrapped in output-buffer save/restore, because XenForo boot
-  writes to the buffer), the add-on isolation check, the widening check, disable the auto job
-  runner, then
+- `setUpBeforeClass()` → `\XF::start()`, once per process, with XenForo's two handlers popped
+  afterwards so that they belong to no test.
+- `setUp()` → `refreshApplication()` (which puts back any output buffer the boot closed), the
+  add-on isolation check, the widening check, disable the auto job runner, then
   `setUpTraits()`.
 - **`setUpTraits()` is an explicit allow-list**, matched by trait name via
   `UsesReflection::classUsesRecursive()`. Only EntityManager, Language, Options, Routes, Time and

@@ -3,7 +3,7 @@
 Install the newest version your XenForo and PHP allow.
 
 [LIST]
-[*][B]v5.x[/B] — XenForo 2.3, PHP 8.3+. The current line: PHPUnit 10, 11 or 12
+[*][B]v5.x[/B] — XenForo 2.3, PHP 8.3+. The current line: PHPUnit 10, 11, 12 or 13
 [*][B]v4.x[/B] — XenForo 2.3, PHP 8.3+. Fixes only
 [*][B]v3.x[/B] — XenForo 2.3, PHP 8.1 or 8.2
 [*][B]v2.x[/B] — XenForo 2.2

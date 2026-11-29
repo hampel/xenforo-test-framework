@@ -5,38 +5,31 @@ namespace Hampel\Testing\Integration;
 /**
  * An add-on that still has its own tests/CreatesApplication.php. A trait method takes precedence
  * over an inherited one, so its boot is used rather than the framework's.
+ *
+ * That boot calls \XF::start() inside the test, which closes PHPUnit's output buffer. The buffer
+ * is put back, and up to PHPUnit 13.1 that is the end of it. From 13.2 PHPUnit reports the test as
+ * risky all the same, so the probe runs in a process of its own and both outcomes are read from
+ * its output.
  */
-trait LegacyCreatesApplication
-{
-	/** @var bool */
-	public $legacyBootRan = false;
-
-	public function createApplication()
-	{
-		require_once "{$this->rootDir}/src/XF.php";
-
-		\XF::start($this->rootDir);
-
-		$this->legacyBootRan = true;
-
-		return \XF::setupApp('Hampel\Testing\App', ['xf-addons' => $this->addonsToLoad]);
-	}
-}
-
 class LegacyCreatesApplicationTest extends TestCase
 {
-	use LegacyCreatesApplication;
-
-	public function test_a_consumers_own_boot_still_wins_over_the_inherited_one()
+	public function test_a_consumers_own_boot_is_used_and_its_tests_pass()
 	{
-		$this->assertTrue(
-			$this->legacyBootRan,
-			'the trait method should have booted the application, not TestCase::createApplication()'
-		);
-	}
+		[$output, $exitCode] = $this->runProbeInItsOwnProcess('LegacyBootProbe.php');
 
-	public function test_and_that_boot_still_gets_add_on_isolation()
-	{
-		$this->assertSame(['None/None'], $this->app()->isolatedAddOnIds());
+		$this->assertStringNotContainsString('Failures:', $output);
+		$this->assertStringNotContainsString('Errors:', $output);
+
+		if ($this->aStartInsideATestIsRisky())
+		{
+			$this->assertMatchesRegularExpression('/^Tests: 3, Assertions: \d+, Risky: 3\.$/m', $output);
+			$this->assertStringContainsString('closed output buffers other than its own', $output);
+			$this->assertSame(1, $exitCode, 'failOnRisky is set, so the run fails');
+		}
+		else
+		{
+			$this->assertMatchesRegularExpression('/^OK \(3 tests, \d+ assertions\)$/m', $output);
+			$this->assertSame(0, $exitCode);
+		}
 	}
 }

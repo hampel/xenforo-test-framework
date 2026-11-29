@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.44.0
+
+* PHPUnit 13 is supported, alongside 10.5, 11 and 12. `phpunit/phpunit` is now
+  `^10.5|^11.0|^12.0|^13.0`; PHPUnit 13 needs PHP 8.4
+* XenForo is started once, before the first test, by a new `TestCase::setUpBeforeClass()`, and
+  each test's boot no longer closes PHPUnit's output buffer. PHPUnit 13.2 and later report a test
+  that closes it as risky, which was every test. A test class with its own `setUpBeforeClass()`
+  calls `parent::setUpBeforeClass()` first
+* On PHPUnit 13.2 and later a test is still reported as risky when its class has its own
+  `createApplication()` calling `\XF::start()`, or runs with `#[RunTestsInSeparateProcesses]`.
+  `DOCS.md` describes both under "Unit Test Configuration"
+
 ## 5.43.2 (2026-11-30)
 
 * `README.md` describes running an add-on's suite in a disposable forum built with XenForo's

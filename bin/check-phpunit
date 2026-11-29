@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+#
+# Run the integration suite on another PHPUnit line than the one installed here, and
+# optionally on another PHP. A release step someone runs, not a check that runs itself.
+#
+#     XF_ROOT=/srv/www/myforum composer check:phpunit -- '^12.0'
+#     XF_ROOT=/srv/www/myforum PHP=php8.3 composer check:phpunit -- '^12.0'
+#
+# The package supports several PHPUnit majors and one tree holds one of them: the newest
+# the PHP that resolved it can run. It works on a copy, leaving this tree's vendor/ alone.
+
+set -euo pipefail
+
+constraint="${1:-}"
+php="${PHP:-php}"
+
+if [ -z "$constraint" ]
+then
+	echo "Name the PHPUnit constraint to check, eg: composer check:phpunit -- '^12.0'" >&2
+	exit 2
+fi
+
+if [ -z "${XF_ROOT:-}" ]
+then
+	echo "XF_ROOT is not set - point it at a XenForo root, eg XF_ROOT=/srv/www/myforum" >&2
+	exit 2
+fi
+
+if [ ! -f "$XF_ROOT/src/XF.php" ]
+then
+	echo "No src/XF.php under $XF_ROOT - the integration suite would skip every test" >&2
+	exit 2
+fi
+
+if ! command -v "$php" >/dev/null
+then
+	echo "No $php on the path - PHP names the PHP binary to resolve and run with" >&2
+	exit 2
+fi
+
+package="$(cd "$(dirname "$0")/.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+# the working tree, not HEAD: what is about to be released is what should be checked
+tar -C "$package" --exclude=./vendor --exclude=./.git --exclude=./composer.lock \
+	--exclude=./.phpunit.cache -cf - . | tar -C "$work" -xf -
+
+cd "$work"
+
+echo "==> resolving phpunit/phpunit $constraint on $("$php" -r 'echo PHP_VERSION;')"
+"$php" "$(command -v composer)" update --with "phpunit/phpunit:$constraint" --prefer-dist --no-progress
+
+echo
+echo "==> resolved"
+"$php" "$(command -v composer)" show phpunit/phpunit | grep -E '^(name|versions)'
+
+echo
+echo "==> integration suite on that tree"
+set +e
+"$php" ./vendor/bin/phpunit -c integration/phpunit.xml
+status=$?
+set -e
+
+echo
+if [ "$status" -eq 0 ]
+then
+	echo "PASS - the suite runs on phpunit/phpunit $constraint"
+else
+	echo "FAIL - exit $status on phpunit/phpunit $constraint" >&2
+fi
+
+exit "$status"

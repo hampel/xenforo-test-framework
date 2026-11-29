@@ -22,18 +22,7 @@ class LostTransactionTest extends TestCase
 	 */
 	private function runProbe($test)
 	{
-		$phpunit = dirname(__DIR__) . '/vendor/bin/phpunit';
-		$config = __DIR__ . '/phpunit.xml';
-		$probe = __DIR__ . '/Fixtures/LostTransactionProbe.php';
-
-		return (string) shell_exec(
-			'XF_ROOT=' . escapeshellarg(\XF::getRootDirectory())
-			. ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($phpunit)
-			. ' -c ' . escapeshellarg($config)
-			. ' ' . escapeshellarg($probe)
-			. ' --filter ' . escapeshellarg($test)
-			. ' --do-not-cache-result 2>&1'
-		);
+		return $this->runProbeInItsOwnProcess('LostTransactionProbe.php', ['--filter', $test])[0];
 	}
 
 	public function test_the_check_stays_quiet_when_the_test_has_already_failed()

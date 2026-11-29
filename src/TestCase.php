@@ -88,6 +88,87 @@ abstract class TestCase extends BaseTestCase
 	protected $setUpHasRun = false;
 
 	/**
+	 * The root \XF::start() ran against before the first test of this process, resolved. Null
+	 * when it has not: the root was not a forum, or a subclass replaced setUpBeforeClass().
+	 *
+	 * @var string|null
+	 */
+	private static $rootStartedBeforeTests;
+
+	/**
+	 * What \XF::standardizeEnvironment() left when it ran before the first test, for the settings
+	 * a test or PHPUnit can change afterwards.
+	 *
+	 * @var array{errorReporting: int, timezone: string, locale: string|false, encoding: string}|null
+	 */
+	private static $environmentStartLeft;
+
+	/**
+	 * Start XenForo once for the process, before PHPUnit opens the first test's output buffer.
+	 *
+	 * A subclass that declares its own setUpBeforeClass() calls this one first.
+	 *
+	 * @return void
+	 */
+	public static function setUpBeforeClass(): void
+	{
+		parent::setUpBeforeClass();
+
+		static::startXenForoBeforeTheFirstTest();
+	}
+
+	/**
+	 * \XF::start(), once in a process and outside any test. It closes every output buffer that is
+	 * open, and inside a test one of those is PHPUnit's own, which PHPUnit 13.2 and later report
+	 * as a risky test. Every test's boot then repeats what start() does apart from that.
+	 *
+	 * Nothing happens when the root has no src/XF.php, so that the first test's boot reports it.
+	 *
+	 * @param string|null $rootDir - the XenForo root; by default the value the test class declares
+	 *                               for $rootDir
+	 *
+	 * @return void
+	 */
+	protected static function startXenForoBeforeTheFirstTest($rootDir = null)
+	{
+		if (self::$rootStartedBeforeTests !== null)
+		{
+			return;
+		}
+
+		if ($rootDir === null)
+		{
+			$rootDir = (new \ReflectionClass(static::class))->getDefaultProperties()['rootDir'] ?? null;
+		}
+
+		if (!is_string($rootDir) || !is_file("{$rootDir}/src/XF.php"))
+		{
+			return;
+		}
+
+		require_once "{$rootDir}/src/XF.php";
+
+		// no buffer of a test's is open here, except when PHPUnit runs the test in a process of
+		// its own: there it calls this inside the test
+		self::withOutputBuffersPutBack(function () use ($rootDir)
+		{
+			\XF::start($rootDir);
+		});
+
+		self::$rootStartedBeforeTests = (string) realpath($rootDir);
+		self::$environmentStartLeft = [
+			'errorReporting' => error_reporting(),
+			'timezone' => date_default_timezone_get(),
+			'locale' => setlocale(LC_ALL, '0'),
+			'encoding' => (string) mb_internal_encoding(),
+		];
+
+		// the handlers start() installed belong to no test, and PHPUnit reports a test that ends
+		// with fewer handlers than it began with
+		self::popXenForoHandlers();
+	}
+
+	/**
 	 * Boot the XenForo application this test runs against.
 	 *
 	 * Override it for a different boot, passing $addonsToLoad to XF::setupApp() as 'xf-addons'.
@@ -113,6 +194,12 @@ abstract class TestCase extends BaseTestCase
 	 */
 	private function startXenForo()
 	{
+		if (self::$rootStartedBeforeTests !== null && self::$rootStartedBeforeTests === realpath($this->rootDir))
+		{
+			$this->repeatXenForoStart();
+			return;
+		}
+
 		if (function_exists('utf8_isASCII') && !self::utf8FunctionsAreGuardedIn("{$this->rootDir}/src/utf8.php"))
 		{
 			$this->replayXenForoStart();
@@ -138,6 +225,41 @@ abstract class TestCase extends BaseTestCase
 		\XF::$time = time();
 
 		\XF::standardizeEnvironment();
+
+		$this->replayXenForoStartAfterEnvironment();
+	}
+
+	/**
+	 * What every test's boot does once \XF::start() has run before the first test: the steps of
+	 * start() apart from the require of src/utf8.php and from standardizeEnvironment(), which
+	 * would close PHPUnit's output buffer. The settings standardizeEnvironment() makes are put
+	 * back as it left them instead, since PHPUnit lowers error_reporting for the length of a test
+	 * and an earlier test may have changed the others.
+	 *
+	 * @return void
+	 */
+	private function repeatXenForoStart()
+	{
+		\XF::$time = time();
+
+		$environment = self::$environmentStartLeft;
+
+		error_reporting($environment['errorReporting']);
+		date_default_timezone_set($environment['timezone']);
+		if ($environment['locale'] !== false)
+		{
+			setlocale(LC_ALL, $environment['locale']);
+		}
+		mb_internal_encoding($environment['encoding']);
+
+		$this->replayXenForoStartAfterEnvironment();
+	}
+
+	/**
+	 * @return void
+	 */
+	private function replayXenForoStartAfterEnvironment()
+	{
 		\XF::startAutoloader();
 		\XF::setupClassAliases();
 
@@ -317,11 +439,42 @@ abstract class TestCase extends BaseTestCase
 	 */
 	protected function refreshApplication()
 	{
-		$outputBuffer = ob_get_contents(); // save the current contents of the output buffer
-		ob_end_clean(); // pre-emptively clean the output buffer
-		$this->app = $this->createApplication();
-		\ob_start(); // restart our output buffer
-		echo $outputBuffer; // output our previously stored buffer contents
+		// a boot that calls \XF::start() inside a test closes PHPUnit's output buffer; the
+		// framework's own boot starts XenForo before the first test and closes nothing
+		$this->app = self::withOutputBuffersPutBack(function ()
+		{
+			return $this->createApplication();
+		});
+	}
+
+	/**
+	 * Run something that may call \XF::start(), which closes every open output buffer, and open
+	 * as many again afterwards, holding what the innermost one held.
+	 *
+	 * @template T
+	 *
+	 * @param (callable(): T) $callback
+	 *
+	 * @return T
+	 */
+	private static function withOutputBuffersPutBack(callable $callback)
+	{
+		$level = ob_get_level();
+		$outputBuffer = $level ? (string) ob_get_contents() : '';
+
+		$result = $callback();
+
+		if (ob_get_level() < $level)
+		{
+			while (ob_get_level() < $level)
+			{
+				\ob_start();
+			}
+
+			echo $outputBuffer;
+		}
+
+		return $result;
 	}
 
 	/**
@@ -536,11 +689,19 @@ abstract class TestCase extends BaseTestCase
 	 */
 	protected function restoreErrorHandlers()
 	{
+		self::popXenForoHandlers();
+	}
+
+	/**
+	 * @return void
+	 */
+	private static function popXenForoHandlers()
+	{
 		// bounded rather than while(true): a test that booted the app more than once will have
 		// stacked more than one, and anything unexpected should not hang the suite
 		for ($i = 0; $i < 10; $i++)
 		{
-			if (!$this->isXenForoHandler($this->currentErrorHandler()))
+			if (!self::isXenForoHandler(self::currentErrorHandler()))
 			{
 				break;
 			}
@@ -550,7 +711,7 @@ abstract class TestCase extends BaseTestCase
 
 		for ($i = 0; $i < 10; $i++)
 		{
-			if (!$this->isXenForoHandler($this->currentExceptionHandler()))
+			if (!self::isXenForoHandler(self::currentExceptionHandler()))
 			{
 				break;
 			}
@@ -562,7 +723,7 @@ abstract class TestCase extends BaseTestCase
 	/**
 	 * @return callable|null
 	 */
-	private function currentErrorHandler()
+	private static function currentErrorHandler()
 	{
 		// setting a handler returns the one it replaced, and restoring puts it straight back -
 		// there is no read-only way to ask PHP what is installed
@@ -575,7 +736,7 @@ abstract class TestCase extends BaseTestCase
 	/**
 	 * @return callable|null
 	 */
-	private function currentExceptionHandler()
+	private static function currentExceptionHandler()
 	{
 		$handler = set_exception_handler(null);
 		restore_exception_handler();
@@ -588,7 +749,7 @@ abstract class TestCase extends BaseTestCase
 	 *
 	 * @return bool
 	 */
-	private function isXenForoHandler($handler)
+	private static function isXenForoHandler($handler)
 	{
 		// \XF is in the global namespace, so \XF::class is the string 'XF'
 		return is_array($handler)

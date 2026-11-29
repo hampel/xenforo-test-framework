@@ -5,6 +5,31 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.44.0
+
+Nothing to do on PHPUnit 10.5, 11 or 12, unless one of your test classes declares
+`setUpBeforeClass()` or a method named `startXenForoBeforeTheFirstTest()`:
+
+```bash
+grep -rnE 'function (setUpBeforeClass|startXenForoBeforeTheFirstTest)\(' tests/
+```
+
+* A `setUpBeforeClass()` of your own calls `parent::setUpBeforeClass()` first. `TestCase` now has
+  one, which starts XenForo before the first test. Without the call your tests still run, each
+  starting XenForo itself as before.
+* Rename a `startXenForoBeforeTheFirstTest()` of your own. `TestCase` now has a method of that
+  name, and a differently declared one of the same name is a fatal at class load.
+
+**To move to PHPUnit 13**, which needs PHP 8.4, run `composer update` with `phpunit/phpunit`
+allowed to reach `^13.0`. From 13.2 PHPUnit reports a test as risky when XenForo is started inside
+it, and the shipped `phpunit.xml` fails the run on a risky test. That applies to:
+
+* a test class whose own `createApplication()` calls `\XF::start()` - usually a
+  `tests/CreatesApplication.php` kept from an earlier version. Delete the file and its `use` line,
+  or have the method call `parent::createApplication()`
+* a test class whose `setUpBeforeClass()` does not call the parent's
+* a test class given `#[RunTestsInSeparateProcesses]`
+
 ## 5.43.2
 
 Nothing to do.

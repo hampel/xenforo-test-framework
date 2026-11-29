@@ -3,6 +3,7 @@
 namespace Hampel\Testing\Integration;
 
 use Hampel\Testing\TestCase as BaseTestCase;
+use PHPUnit\Runner\Version;
 
 /**
  * Base class for this package's own integration tests.
@@ -37,6 +38,14 @@ abstract class TestCase extends BaseTestCase
 	 */
 	protected $addonsToLoad = ['None/None'];
 
+	public static function setUpBeforeClass(): void
+	{
+		// $rootDir has no default to read here, so the root is handed over
+		static::startXenForoBeforeTheFirstTest(getenv('XF_ROOT') ?: null);
+
+		parent::setUpBeforeClass();
+	}
+
 	protected function setUp(): void
 	{
 		$root = getenv('XF_ROOT');
@@ -52,5 +61,47 @@ abstract class TestCase extends BaseTestCase
 		$this->rootDir = $root;
 
 		parent::setUp();
+	}
+
+	/**
+	 * Run a probe class in a PHPUnit process of its own, on this harness's configuration.
+	 *
+	 * @param string $probe - a file name in Fixtures/, or an absolute path
+	 * @param string[] $arguments - further PHPUnit arguments
+	 * @param string|null $xfRoot - the root that run is given; by default the forum this one is on
+	 *
+	 * @return array{0: string, 1: int} - the output, standard error included, and the exit code
+	 */
+	protected function runProbeInItsOwnProcess(string $probe, array $arguments = [], ?string $xfRoot = null): array
+	{
+		$command = 'XF_ROOT=' . escapeshellarg($xfRoot ?? \XF::getRootDirectory())
+			. ' ' . escapeshellarg(PHP_BINARY)
+			. ' ' . escapeshellarg(dirname(__DIR__) . '/vendor/bin/phpunit')
+			. ' -c ' . escapeshellarg(__DIR__ . '/phpunit.xml')
+			. ' ' . escapeshellarg(str_starts_with($probe, '/') ? $probe : __DIR__ . '/Fixtures/' . $probe)
+			// a cache of its own, so that the probe's result is not recorded as this run's
+			. ' --cache-directory ' . escapeshellarg($this->createTempDirectory())
+			. ' --colors=never';
+
+		foreach ($arguments AS $argument)
+		{
+			$command .= ' ' . escapeshellarg($argument);
+		}
+
+		$lines = [];
+		$exitCode = 1;
+
+		exec($command . ' 2>&1', $lines, $exitCode);
+
+		return [implode("\n", $lines), $exitCode];
+	}
+
+	/**
+	 * Whether this PHPUnit reports a test that called \XF::start() as risky. From 13.2 it notices
+	 * that its output buffer was closed even when another is opened in its place.
+	 */
+	protected function aStartInsideATestIsRisky(): bool
+	{
+		return version_compare(Version::id(), '13.2.0', '>=');
 	}
 }

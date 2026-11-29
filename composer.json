@@ -23,7 +23,7 @@
 	"license": "MIT",
 	"require": {
 		"php": ">=8.3.0",
-		"phpunit/phpunit": "^10.5|^11.0|^12.0",
+		"phpunit/phpunit": "^10.5|^11.0|^12.0|^13.0",
 		"mockery/mockery": "^1.6.10"
 	},
 	"conflict": {
@@ -68,6 +68,7 @@
 		"generate": "XF_ROOT=${XF_ROOT:?set XF_ROOT to your XenForo root, eg XF_ROOT=/srv/www/myforum} xenforo-phpstan generate",
 		"integration": "phpunit -c integration/phpunit.xml",
 		"check:lowest": "bash bin/check-lowest",
+		"check:phpunit": "bash bin/check-phpunit",
 		"check:sandbox": [
 			"Composer\\Config::disableProcessTimeout",
 			"bash bin/check-sandbox"

@@ -15,24 +15,7 @@ class SkipsWithoutForumTest extends TestCase
 	 */
 	private function runProbe(string $xfRoot): array
 	{
-		$phpunit = dirname(__DIR__) . '/vendor/bin/phpunit';
-		$config = __DIR__ . '/phpunit.xml';
-		$probe = __DIR__ . '/Fixtures/NoForumProbe.php';
-
-		$lines = [];
-		$exitCode = 1;
-
-		exec(
-			'XF_ROOT=' . escapeshellarg($xfRoot)
-			. ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($phpunit)
-			. ' -c ' . escapeshellarg($config)
-			. ' ' . escapeshellarg($probe)
-			. ' --do-not-cache-result --colors=never 2>&1',
-			$lines,
-			$exitCode
-		);
-
-		return [implode("\n", $lines), $exitCode];
+		return $this->runProbeInItsOwnProcess('NoForumProbe.php', [], $xfRoot);
 	}
 
 	private function assertEveryTestSkipped(string $output, int $exitCode): void

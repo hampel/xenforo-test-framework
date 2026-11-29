@@ -14,18 +14,7 @@ class LostRowNoteTest extends TestCase
 
 	private function runProbe($test): string
 	{
-		$phpunit = dirname(__DIR__) . '/vendor/bin/phpunit';
-		$config = __DIR__ . '/phpunit.xml';
-		$probe = __DIR__ . '/Fixtures/LostRowProbe.php';
-
-		return (string) shell_exec(
-			'XF_ROOT=' . escapeshellarg(\XF::getRootDirectory())
-			. ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($phpunit)
-			. ' -c ' . escapeshellarg($config)
-			. ' ' . escapeshellarg($probe)
-			. ' --filter ' . escapeshellarg($test)
-			. ' --do-not-cache-result 2>&1'
-		);
+		return $this->runProbeInItsOwnProcess('LostRowProbe.php', ['--filter', $test])[0];
 	}
 
 	public function test_a_deadlock_is_followed_by_the_cause_and_still_reported_as_itself()
