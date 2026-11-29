@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.43.1
+
+* `renderReplyPage()` and `dispatch()` give an admin page the navigation of the current visitor.
+  A second admin page in one test, rendered or dispatched as an administrator with different
+  permissions, carried the first one's menu
+* `DOCS.md` says what the `addOnId` default does when `$addonsToLoad` names several add-ons
+
 ## 5.43.0 (2026-11-29)
 
 * `collectDeprecations()` returns the PHP deprecations an add-on's code causes while a callback

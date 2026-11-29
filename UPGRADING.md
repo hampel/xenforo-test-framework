@@ -5,6 +5,12 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.43.1
+
+Nothing to do. A test that renders or dispatches two admin pages as administrators with different
+permissions now gets each one's own navigation, so a `decache('navigation.admin')` added between
+them can go.
+
 ## 5.43.0
 
 Nothing to do, unless one of your test classes already defines a method named

@@ -794,6 +794,11 @@ trait InteractsWithRoutes
 			return $this->app()->container($routerKey);
 		});
 
+		// the admin navigation filters its entries by the visitor's permissions once and keeps the
+		// result, and a request has one visitor: without this a second dispatch in one test, as
+		// another administrator, is handed the first one's menu
+		$this->app()->container()->decache('navigation.admin');
+
 		$appClass = "XF\\$classType\\App";
 
 		if (!(\XF::app() instanceof $appClass))

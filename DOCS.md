@@ -2019,7 +2019,9 @@ each template it reaches, and return each modification key with the number of ti
 * `times` - the apply count every modification must carry in every template, at least 1; or a map
   of modification key to the count for that one, naming every modification the add-on registers,
   with `'absent'` for one whose template is not in this forum
-* `addOnId` - optional - defaults to the add-on `$addonsToLoad` isolates
+* `addOnId` - optional - defaults to the add-on `$addonsToLoad` names, when it names exactly one.
+  When it names none or several, pass the id: without one the call is refused with a
+  `LogicException`
 
 ##### Example:
 
@@ -2064,7 +2066,9 @@ template exactly this many times, and return each modification key with its matc
 
 ##### Parameters:
 
-* `addOnId` - optional - defaults to the add-on `$addonsToLoad` isolates
+* `addOnId` - optional - defaults to the add-on `$addonsToLoad` names, when it names exactly one.
+  When it names none or several, pass the id: without one the call is refused with a
+  `LogicException`
 * `times` - optional - the number of matches each find must have, at least 1; 1 by default. Or a
   map of modification key to the count for that one, naming every enabled artifact, with
   `'absent'` for one whose template is not in this forum
@@ -2387,7 +2391,9 @@ development output as well as on a development one.
 
 ##### Parameters:
 
-* `addOnId` - optional - defaults to the add-on `$addonsToLoad` isolates, when it names exactly one
+* `addOnId` - optional - defaults to the add-on `$addonsToLoad` names, when it names exactly one.
+  When it names none or several, pass the id: without one the call is refused with a
+  `LogicException`
 * `mayBeAbsent` - optional - classes your add-on extends as an optional integration, which the
   forum may not have
 
@@ -3276,7 +3282,9 @@ test as before, and so does an `E_USER_DEPRECATED` your add-on did not cause.
 ##### Parameters:
 
 * `callback` - the code to run
-* `addOnId` - optional - defaults to the add-on `$addonsToLoad` isolates, when it names exactly one
+* `addOnId` - optional - defaults to the add-on `$addonsToLoad` names, when it names exactly one.
+  When it names none or several, pass the id: without one the call is refused with a
+  `LogicException`
 
 ##### Example:
 
@@ -4469,7 +4477,9 @@ nothing.
 
 ##### Parameters:
 
-* `addOnId` - optional - defaults to the add-on `$addonsToLoad` names, when it names exactly one
+* `addOnId` - optional - defaults to the add-on `$addonsToLoad` names, when it names exactly one.
+  When it names none or several, pass the id: without one the call is refused with a
+  `LogicException`
 
 ##### Example:
 

@@ -1226,6 +1226,10 @@ trait InteractsWithTemplates
 		$templater = $this->app()->templater();
 		$templater->pageParams = array_replace($templater->pageParams, $pageParams);
 
+		// the admin navigation filters its entries by the visitor's permissions once and keeps the
+		// result, so a second page in one test would carry the first viewer's menu
+		\XF::app()->container()->decache('navigation.admin');
+
 		return (string) \XF::app()->renderPage($content, $reply, $this->app()->renderer('html'));
 	}
 

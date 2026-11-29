@@ -199,6 +199,7 @@ this problem until a test shows otherwise.
 | `client`, `clientUntrusted` | `reader`, `metadataFetcher` | `decache('reader')`, `decache('metadataFetcher')` |
 | `mailer.transport`, `config['enableMailQueue']` | `mailer` | `decache('mailer')` |
 | `config['fsAdapters'][…]` | `fs` | `decache('fs')` |
+| the visitor's admin permissions | `navigation.admin` | `setAppClassType()` and `renderReplyPage()` decache it |
 
 - **A second fake of the same thing in one test** has the same problem. Every fake wants a
   `test_a_second_fake_replaces_the_first`.
