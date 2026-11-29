@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.43.0 (unreleased)
+
+* `collectDeprecations()` returns the PHP deprecations an add-on's code causes while a callback
+  runs, which XenForo's boot otherwise hides from a test, and `assertNoDeprecations()` fails on
+  the ones the add-on's code is one call away from. A deprecation is charged to the add-on line
+  that caused it, so a `null` passed into a XenForo function is reported against the add-on
+
 ## 5.42.0 (2026-11-29)
 
 * `assertAddOnClassExtensionsApply()` takes a second argument, a list of extended classes the

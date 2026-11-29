@@ -3244,6 +3244,70 @@ class ErrorTest extends TestCase
 Refer to the `Hampel\Testing\Concerns\InteractsWithErrors` trait for full details of available error validation 
 functions.
 
+### collectDeprecations / assertNoDeprecations
+See the PHP deprecations your add-on's code causes while a callback runs.
+
+**XenForo hides PHP deprecations from a test.** Its boot masks `E_DEPRECATED`, so code that is
+deprecated on the PHP you run passes its tests and writes nothing to the error log. These helpers
+show them for one call.
+
+**A deprecation is charged to the line that caused it, which is often not the line that raised
+it.** A `null` your add-on passes into a XenForo function is raised inside XenForo's file. The
+helpers walk up the call stack from where PHP raised it, past XenForo, vendor code and this
+framework, and charge the first line left. The deprecation is kept only when that line is in your
+add-on, outside its `tests/` and `vendor/` directories.
+
+`collectDeprecations()` returns one entry per deprecation:
+
+* `message` - PHP's message
+* `file`, `line` - the line in your add-on it is charged to, the file relative to the add-on
+* `raised_in`, `raised_line` - where PHP raised it
+* `direct` - whether your line is one call from where it was raised
+* `user` - whether it is an `E_USER_DEPRECATED`, raised with `trigger_error()`
+
+**`assertNoDeprecations()` fails on the direct ones only.** A deprecation in your own file is
+direct, and so is a `null` passed straight into a XenForo or library function. One raised deeper
+is as likely to be a defect in the code you called, and is left for you to judge from
+`collectDeprecations()`.
+
+Everything else behaves as it does outside the call: an error that is not a deprecation fails the
+test as before, and so does an `E_USER_DEPRECATED` your add-on did not cause.
+
+##### Parameters:
+
+* `callback` - the code to run
+* `addOnId` - optional - defaults to the add-on `$addonsToLoad` isolates, when it names exactly one
+
+##### Example:
+
+```php
+public function test_building_a_message_causes_no_deprecation()
+{
+    $message = null;
+
+    $this->assertNoDeprecations(function () use (&$message) {
+        $message = $this->app()->service('MyAddOn:Notifier')->buildMessage(null);
+    });
+
+    $this->assertSame('No address logged', $message);
+}
+```
+
+**Assert on what the callback produced as well.** The assertion passes when nothing in your add-on
+ran, so a callback that never reaches your code proves nothing on its own.
+
+To see every deprecation charged to your add-on, direct or not:
+
+```php
+$found = $this->collectDeprecations(function () {
+    $this->app()->service('MyAddOn:Notifier')->buildMessage(null);
+});
+
+$this->assertSame([], array_column($found, 'message'));
+```
+
+It refuses when the add-on has no directory on the forum, rather than reporting none.
+
 ### ~~isolateAddon~~
 
 _Removed in v2.1.0 - use `$addonsToLoad`, described under Unit Test Configuration_

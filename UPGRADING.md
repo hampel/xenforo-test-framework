@@ -5,6 +5,17 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.43.0
+
+Nothing to do, unless one of your test classes already defines a method named
+`collectDeprecations()`, `assertNoDeprecations()` or `addOnDirectory()`. Rename it: `TestCase` now
+has methods of those names, and a private or differently declared one of the same name is a fatal
+at class load.
+
+```bash
+grep -rnE 'function (collectDeprecations|assertNoDeprecations|addOnDirectory)\(' tests/
+```
+
 ## 5.42.0
 
 Nothing to do. An add-on that extends a class from another add-on as an optional integration, and

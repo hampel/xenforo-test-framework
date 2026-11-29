@@ -819,7 +819,8 @@ different list on purpose can run in its own process, with PHPUnit's `#[RunTests
 
 XenForo's boot masks `E_DEPRECATED`, so a PHP deprecation in your code never reaches PHPUnit and `failOnDeprecation`
 does not see it. Only `E_USER_DEPRECATED` does, and under the framework it fails the test as an `ErrorException`.
-PHPStan with `phpVersion` set to the PHP you run on is what reports PHP's own deprecations.
+PHPStan with `phpVersion` set to the PHP you run on is what reports PHP's own deprecations, and
+`assertNoDeprecations()` shows the ones your add-on's code causes during one call.
 
 ## 10. Running Unit Tests
 

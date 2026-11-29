@@ -11,6 +11,7 @@ abstract class TestCase extends BaseTestCase
 {
 	use Concerns\InteractsWithBbCode;
 	use Concerns\InteractsWithCommands;
+	use Concerns\InteractsWithDeprecations;
 	use Concerns\InteractsWithContainer;
 	use Concerns\InteractsWithDatabase;
 	use Concerns\InteractsWithEntityManager;
