@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.45.0
+
+* XenForo is started on the real path of `$rootDir`, so `\XF::getRootDirectory()` is absolute
+  when `$rootDir` is relative, as `'../../../..'` is. The paths XenForo builds from its root no
+  longer depend on the working directory, and file names in logged errors lose the root prefix
+  as they do on a live forum. See `UPGRADING.md` for a test that compares a path with
+  `$this->rootDir`
+
 ## 5.44.4 (2026-11-30)
 
 * `composer.json` suggests `hampel/xenforo-phpstan` `^1.0`, its first stable release, in place of

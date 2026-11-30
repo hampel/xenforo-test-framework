@@ -159,12 +159,14 @@ abstract class TestCase extends BaseTestCase
 
 		require_once "{$rootDir}/src/XF.php";
 
+		$rootDir = self::realRoot($rootDir);
+
 		self::withOutputBuffersPutBack(function () use ($rootDir)
 		{
 			\XF::start($rootDir);
 		});
 
-		self::$rootStartedBeforeTests = (string) realpath($rootDir);
+		self::$rootStartedBeforeTests = $rootDir;
 		self::$environmentStartLeft = [
 			'errorReporting' => error_reporting(),
 			'timezone' => date_default_timezone_get(),
@@ -215,7 +217,24 @@ abstract class TestCase extends BaseTestCase
 			return;
 		}
 
-		\XF::start($this->rootDir);
+		\XF::start(self::realRoot($this->rootDir));
+	}
+
+	/**
+	 * The root XenForo is started with: absolute, with symbolic links resolved, as the __DIR__
+	 * XenForo's own entry points start it with is. $rootDir is usually relative to the directory
+	 * the run began in, and XenForo builds every path it uses from its root, so a relative one
+	 * would point somewhere else as soon as code under test changed directory.
+	 *
+	 * @param string $rootDir
+	 *
+	 * @return string
+	 */
+	private static function realRoot($rootDir)
+	{
+		$real = realpath($rootDir);
+
+		return $real === false ? $rootDir : $real;
 	}
 
 	/**

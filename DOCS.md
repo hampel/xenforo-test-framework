@@ -19,6 +19,10 @@ protected $addonsToLoad = [];
 `'../../../..'` suits an add-on id carrying a vendor - `src/addons/Vendor/AddonId`. Without one -
 `src/addons/AddonId` - use `'../../..'`. An absolute path works too. No trailing slash.
 
+XenForo is started on the real path of that directory, so `\XF::getRootDirectory()` is absolute
+whichever form `$rootDir` takes, and the paths XenForo builds from it do not depend on the
+working directory.
+
 `$addonsToLoad` lists the add-on ids to load. Name your own and nothing else on the forum is
 loaded. Leave it empty to load every installed add-on.
 

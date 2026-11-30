@@ -200,12 +200,35 @@ class SecondBootTest extends TestCase
 				{
 					\$this->assertSame(['None/None'], \$this->app()->isolatedAddOnIds());
 				}
+
+				public function test_xenforo_holds_the_real_path_of_a_relative_root()
+				{
+					\$this->assertSame(realpath(\$this->rootDir), \\XF::getRootDirectory());
+					\$this->assertStringStartsWith('/', \\XF::getRootDirectory());
+				}
+
+				public function test_what_xenforo_finds_from_its_root_survives_a_change_of_directory()
+				{
+					\$this->assertTrue(is_dir(\\XF\Util\File::getTempDir()));
+
+					// deeper than the directory the run began in, so that the declared root, which
+					// climbs from there, lands somewhere else; PHPUnit puts the working directory
+					// back after the test
+					\$deeper = \$this->createTempDirectory() . str_repeat('/d', substr_count((string) getcwd(), '/') + 1);
+					mkdir(\$deeper, 0777, true);
+					chdir(\$deeper);
+
+					\$this->assertFalse(is_file(\$this->rootDir . '/src/XF.php'), 'the declared root no longer resolves');
+					\$this->assertTrue(is_file(\\XF::getRootDirectory() . '/src/XF.php'));
+					\$this->assertTrue(is_dir(\\XF\Util\File::getTempDir()));
+					\$this->assertTrue(is_dir(\\XF\Util\File::getCodeCachePath()));
+				}
 			}
 			PHP);
 
 		[$output, $exitCode] = $this->runProbeInItsOwnProcess("$dir/ZzDeclaredRootProbe.php");
 
-		$this->assertStringContainsString('OK (2 tests, 4 assertions)', $output);
+		$this->assertStringContainsString('OK (4 tests, 11 assertions)', $output);
 		$this->assertSame(0, $exitCode);
 	}
 
@@ -216,9 +239,13 @@ class SecondBootTest extends TestCase
 	 */
 	public function test_a_suite_not_started_before_its_first_test_still_boots()
 	{
-		[$output, $exitCode] = $this->runProbeInItsOwnProcess('StartInsideATestProbe.php');
+		// from a relative root, as an add-on's suite declares one, so that the probe can tell
+		// whether the start inside a test resolved it
+		$root = str_repeat('../', substr_count((string) getcwd(), '/')) . ltrim((string) realpath(\XF::getRootDirectory()), '/');
 
-		$this->assertMatchesRegularExpression('/^OK \(2 tests, \d+ assertions\)$/m', $output);
+		[$output, $exitCode] = $this->runProbeInItsOwnProcess('StartInsideATestProbe.php', [], $root);
+
+		$this->assertMatchesRegularExpression('/^OK \(3 tests, \d+ assertions\)$/m', $output);
 		$this->assertSame(0, $exitCode);
 	}
 

@@ -5,6 +5,24 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.45.0
+
+Nothing to do, unless a test compares something with the relative root.
+`\XF::getRootDirectory()` now returns the absolute path of the forum, where it used to return
+`$rootDir` as declared (`'../../../..'`), so:
+
+- a path built from `$this->rootDir` no longer equals one XenForo built; build the expected
+  value from `\XF::getRootDirectory()`, or compare `realpath()` of both
+- an assertion that the root does **not** appear in some output used to pass against the
+  relative string whatever the output held, and now checks the real path
+
+```bash
+grep -rnE 'rootDir|getRootDirectory' tests/
+```
+
+A `tests/CreatesApplication.php` of your own that calls `\XF::start($this->rootDir)` keeps the
+relative root. Pass `realpath($this->rootDir)` there for the same behaviour.
+
 ## 5.44.4
 
 Nothing to do. The shipped `extension.neon` works with `hampel/xenforo-phpstan` `^0.11` and

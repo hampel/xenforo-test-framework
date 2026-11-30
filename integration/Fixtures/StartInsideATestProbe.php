@@ -56,6 +56,12 @@ class StartInsideATestProbe extends TestCase
 		);
 	}
 
+	public function test_a_start_inside_a_test_holds_the_real_path_of_the_root()
+	{
+		$this->assertStringStartsWith('../', $this->rootDir, 'SecondBootTest hands this probe a relative root');
+		$this->assertSame(realpath($this->rootDir), \XF::getRootDirectory());
+	}
+
 	/**
 	 * XenForo 2.3.0's src/utf8.php has no function_exists() guards, so the second \XF::start() in
 	 * a process is a fatal error there. On such a forum a boot inside a test replays start()

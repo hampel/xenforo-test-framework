@@ -217,7 +217,8 @@ the fix is a new tag on the matching branch, never a runtime version check.
 ## Architecture
 
 Boot path: `Hampel\Testing\TestCase::setUpBeforeClass()` calls `\XF::start()` once per process,
-on the default of the test class's `$rootDir`. Each test's `createApplication()` then requires
+on the real path of the default of the test class's `$rootDir` (XenForo builds every path from
+its root, and its own entry points start it on an absolute one). Each test's `createApplication()` then requires
 `{$rootDir}/src/XF.php`, repeats the steps of `\XF::start()` apart from two, and calls
 `\XF::setupApp(Hampel\Testing\App::class, ['xf-addons' => $this->addonsToLoad])`.
 It is an ordinary method; a consumer's own `CreatesApplication` trait still overrides it, because a
