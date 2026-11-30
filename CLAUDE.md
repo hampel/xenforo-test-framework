@@ -115,10 +115,18 @@ that skips here needs the fixture extended, not the flag removed.**
 The fixture ships `_data/` alone and is copied into the forum, never mounted, so installing it
 cannot write to this tree. Do not install it on a forum other suites use.
 
-**`XF_ZIP` can name any XenForo 2.3 release, and 2.3.0 is the floor worth running.** XenForo 2.3.0
-does not start on PHP 8.4 or later, so run it with `PHP_VERSION=8.3` from a copy of this tree
-resolved on PHP 8.3, which holds PHPUnit 12. Four things differ there, and the tests that meet
-them say so: 2.3.0 does not mask `E_DEPRECATED`; its error logger writes nothing from the command
+**`XF_ZIP` can name any XenForo 2.3 release, and 2.3.0 is the floor worth running before a
+release:**
+
+```bash
+XF_ZIP=/path/to/xenforo_2.3.0_full.zip PHP=php8.3 composer check:sandbox
+```
+
+XenForo 2.3.0 does not start on PHP 8.4 or later, and this tree's `vendor/` was resolved for the
+PHP on the path. `PHP` names another binary: the script copies the working tree, resolves it with
+that PHP (which on 8.3 means PHPUnit 12), runs the forum on the same PHP and the suite from the
+copy, and leaves this tree alone. Four things differ on 2.3.0, and the tests that meet them say
+so: 2.3.0 does not mask `E_DEPRECATED`; its error logger writes nothing from the command
 line; it adds the `Controller` suffix to a class name whether or not that class exists; and its
 `src/utf8.php` cannot be required twice, so a consumer's own `\XF::start()` is a fatal error.
 

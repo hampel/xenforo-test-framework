@@ -10,11 +10,15 @@
 # each, so a skip is a failure, and nothing else using a shared forum can interfere.
 #
 #     XF_ZIP=/path/to/xenforo_2.3.x_full.zip composer check:sandbox
+#     XF_ZIP=/path/to/xenforo_2.3.0_full.zip PHP=php8.3 composer check:sandbox
 #
 # XF_ZIP       a full XenForo zip - the licensed source, which this package cannot supply
 # XF_CLI       the XenForo command line tool; 'xf' unless set
-# PHP_VERSION  the PHP the forum runs; this machine's unless set, since vendor/ was
-#              resolved for it
+# PHP          another PHP binary than 'php': the suite then runs from a copy of this tree
+#              resolved with it, on a forum running that PHP, and this tree's vendor/ is
+#              left alone. XenForo 2.3.0 needs it, since it does not start on PHP 8.4
+# PHP_VERSION  the PHP the forum runs; that of PHP, or of this machine, unless set, since
+#              vendor/ was resolved for it
 # KEEP_SANDBOX set to keep the instance afterwards, and be told where it is
 #
 # Arguments are passed to PHPUnit.
@@ -30,7 +34,9 @@ then
 	exit 2
 fi
 
-for tool in docker unzip "$cli"
+php="${PHP:-php}"
+
+for tool in docker unzip "$cli" "$php"
 do
 	if ! command -v "$tool" > /dev/null
 	then
@@ -47,9 +53,10 @@ then
 	exit 2
 fi
 
-php_version="${PHP_VERSION:-$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')}"
+php_version="${PHP_VERSION:-$("$php" -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')}"
 instance="xftf-sandbox-$$"
 work="${TMPDIR:-/tmp}/$instance"
+copy="${TMPDIR:-/tmp}/$instance-package"
 
 mkdir "$work"
 
@@ -66,6 +73,7 @@ teardown()
 	"$cli" compose down -v --remove-orphans > /dev/null 2>&1 || true
 	cd /
 	rm -rf "${work:?}" || echo "could not remove $work" >&2
+	rm -rf "${copy:?}" || echo "could not remove $copy" >&2
 	docker rmi "xf:$instance" > /dev/null 2>&1 || true
 }
 trap teardown EXIT
@@ -76,6 +84,23 @@ inside()
 	"$cli" compose exec -T --user "$(id -u):$(id -g)" -w /opt/package \
 		-e XF_ROOT=/var/www/html xf "$@"
 }
+
+if [ -n "${PHP:-}" ]
+then
+	echo "==> a copy of this tree, resolved on $("$php" -r 'echo PHP_VERSION;')"
+	mkdir "$copy"
+
+	# the working tree, not HEAD: what is about to be released is what should be checked
+	tar -C "$package" --exclude=./vendor --exclude=./.git --exclude=./composer.lock \
+		--exclude=./.phpunit.cache -cf - . | tar -C "$copy" -xf -
+
+	(cd "$copy" && "$php" "$(command -v composer)" update --prefer-dist --no-progress \
+		> "$work/resolve.log" 2>&1) || { tail -20 "$work/resolve.log" >&2; exit 1; }
+
+	(cd "$copy" && "$php" "$(command -v composer)" show phpunit/phpunit 2> /dev/null \
+		| grep -E '^versions')
+	package="$copy"
+fi
 
 echo "==> a forum in $work, on PHP $php_version"
 unzip -q "$XF_ZIP" 'upload/*' -d "$work/.zip"
