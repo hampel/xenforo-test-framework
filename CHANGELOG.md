@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.44.1
+## 5.44.1 (2026-11-30)
 
 * On PHPUnit 13.2 and later a test is no longer reported as risky when its class has its own
   `createApplication()` calling `\XF::start()`, has a `setUpBeforeClass()` that does not call
