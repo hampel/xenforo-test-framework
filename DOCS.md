@@ -416,6 +416,11 @@ the entity but not to act as it.
 $user = $this->buildVisitor(['user_id' => 99, 'username' => 'Built']);
 ```
 
+**The user stands alone, whatever `user_id` it is given.** Its `Option`, `Profile`, `Privacy` and
+`Auth` relations are XenForo's guest defaults and it has no `Admin` record, so nothing is read
+from the forum's user of that id. An unsaved user from `makeEntity('XF:User')` with its id set
+afterwards reads all five from the forum.
+
 **These values go in as stored column data rather than through the entity's setters**, which is
 the difference between this and `createUserAccount()`. A column XenForo keeps as a string built
 from an array - `secondary_group_ids`, which is `LIST_COMMA` - is accepted as either the array or
@@ -2940,6 +2945,9 @@ The same applies to any column XenForo declares read-only, and to `createEntity(
 `createUserAccount()`, which take their values the same way. Left to XenForo the message names
 `forceSet`, which is not the option to reach for.
 
+An unsaved entity with an id reads its relations from the forum by that id - see
+*Building a fixture that spans relations* below.
+
 **`makeEntity()` refuses a value that did not land.** XenForo verifies many columns as they are
 set rather than at save time - a unique key already in use, an email that is not one, a username
 below the minimum length - and records a failure instead of throwing, leaving the column null. That
@@ -2961,8 +2969,11 @@ id in instead: `actingAsMember(['user_id' => 42])`.
 
 ##### Building a fixture that spans relations
 
-An unsaved entity cannot load its relations from the database. Link entities in memory with
-XenForo's `hydrateRelation()`:
+An unsaved entity has no row, but XenForo still loads a relation for it once the column the
+relation is matched on has a value: `$thread->User` on an unsaved thread with `user_id` 1 is the
+forum's user 1, and null on a forum with no such user. A relation whose column is unset is null.
+Give the entity each relation the code under test reads, with XenForo's `hydrateRelation()`, and
+the test no longer depends on what the forum holds:
 
 **Nodes and threads have helpers of their own, and for a node it matters which you use.** The
 example below never saves, so it is safe - but `createEntity('XF:Node', ...)` does, and saving a
@@ -2982,7 +2993,16 @@ $thread->setTrusted('thread_id', 1);
 $forum->hydrateRelation('Node', $node);
 $thread->hydrateRelation('Forum', $forum);
 
-// $thread->Forum->Node->node_id now resolves, with no database at all
+// $thread->Forum->Node->node_id now resolves from these three, whatever node 1 is on the forum
+```
+
+**A user made this way reads another user's rows.** After `setTrusted('user_id', 1)`, an unsaved
+`XF:User` loads `Option`, `Profile`, `Privacy`, `Auth` and `Admin` from the forum's user 1 the
+first time each is read. For a user that stands alone, use [buildVisitor](#buildvisitor), which
+carries XenForo's guest defaults for the first four and no `Admin` record:
+
+```php
+$user = $this->buildVisitor(['user_id' => 42, 'username' => 'Alice']);
 ```
 
 

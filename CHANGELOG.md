@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.45.2
+
+* `DOCS.md` no longer says that an unsaved entity cannot load its relations: once a key column is
+  set, XenForo loads the relation from the forum by it. An unsaved `XF:User` given a `user_id`
+  with `setTrusted()` reads `Option`, `Profile`, `Privacy`, `Auth` and `Admin` from the forum's
+  user of that id; `buildVisitor()` returns a user that reads none of them from the forum
+
 ## 5.45.1 (2026-12-01)
 
 * `actingAs()`, `dispatch()`, `dispatchWithoutCsrfToken()`, `callAction()` and the render helpers

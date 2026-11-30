@@ -5,6 +5,21 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.45.2
+
+Nothing to do. If a test makes a user with `makeEntity('XF:User')` and then sets its `user_id`,
+that user reads its `Option`, `Profile`, `Privacy`, `Auth` and `Admin` relations from the forum's
+user of that id, so the test can pass on one forum and fail on another. Where the code under
+test reads any of them, build the user instead:
+
+```php
+$user = $this->buildVisitor(['user_id' => 42, 'username' => 'Alice']);
+```
+
+```bash
+grep -rnE "setTrusted\(\s*['\"]user_id['\"]" tests/
+```
+
 ## 5.45.1
 
 Nothing to do, unless a test changes the `user_id` of a user it built with `actingAsMember()`,

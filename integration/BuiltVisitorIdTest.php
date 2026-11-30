@@ -128,4 +128,35 @@ class BuiltVisitorIdTest extends TestCase
 		$this->assertInstanceOf(AbstractReply::class, $this->dispatch('help/terms'));
 		$this->assertSame(42, $other->user_id);
 	}
+	/**
+	 * The other way to a user with an id, and the one the first reads the forum through: an
+	 * unsaved entity loads a relation by its key, and a built user was given each of them.
+	 */
+	public function test_a_built_user_reads_nothing_from_the_forums_user_of_its_id()
+	{
+		$realAdmin = (int) $this->app()->db()->fetchOne(
+			'SELECT user_id FROM xf_admin ORDER BY user_id LIMIT 1'
+		);
+
+		if (!$realAdmin)
+		{
+			$this->markTestSkipped('This forum has no administrator record to read.');
+		}
+
+		$unsaved = $this->makeEntity('XF:User', ['username' => 'Unsaved']);
+		$unsaved->setTrusted('user_id', $realAdmin);
+
+		// the control: this is the forum's own row
+		$this->assertSame($realAdmin, $unsaved->Option->user_id);
+		$this->assertInstanceOf(Admin::class, $unsaved->Admin);
+
+		$built = $this->buildVisitor(['user_id' => $realAdmin, 'username' => 'Built']);
+
+		$this->assertNotNull($built->Option);
+		$this->assertNotSame($realAdmin, $built->Option->user_id);
+		$this->assertNotSame($realAdmin, $built->Profile->user_id);
+		$this->assertNotSame($realAdmin, $built->Privacy->user_id);
+		$this->assertNotSame($realAdmin, $built->Auth->user_id);
+		$this->assertNull($built->Admin);
+	}
 }
