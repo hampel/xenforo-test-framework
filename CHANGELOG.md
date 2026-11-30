@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.45.1
+## 5.45.1 (2026-12-01)
 
 * `actingAs()`, `dispatch()`, `dispatchWithoutCsrfToken()`, `callAction()` and the render helpers
   throw a `LogicException` when a user built by `actingAsMember()`, `actingAsGuest()` or
