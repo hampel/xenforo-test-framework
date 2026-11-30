@@ -10,9 +10,8 @@ use Hampel\Testing\Integration\TestCase;
  * before the first test and every boot calls \XF::start() inside one, as every boot did before
  * the framework had a setUpBeforeClass().
  *
- * Run in its own process by SecondBootTest, because PHPUnit 13.2 and later report such a test as
- * risky, and because whether XenForo was started before the first test is settled once for a
- * process. Not named *Test.php, so the suite does not collect it.
+ * Run in its own process by SecondBootTest, because whether XenForo was started before the first
+ * test is settled once for a process. Not named *Test.php, so the suite does not collect it.
  */
 class StartInsideATestProbe extends TestCase
 {
@@ -85,14 +84,19 @@ class StartInsideATestProbe extends TestCase
 		$this->assertNotSame($before['error handler'], $this->xenforoState()['error handler'], 'the handlers are handed back, so the replay can be seen to install them');
 
 		// the second boot is the framework's own createApplication() with the replay in place of
-		// \XF::start(); the output buffer goes around it as refreshApplication() puts it, because
-		// standardizeEnvironment() closes it
-		$outputBuffer = ob_get_contents();
-		ob_end_clean();
-		$this->replayXenForoStart();
-		$app = \XF::setupApp(App::class, ['xf-addons' => $this->addonsToLoad]);
-		ob_start();
-		echo $outputBuffer;
+		// \XF::start(); the output buffers are put back around it as refreshApplication() puts
+		// them, because standardizeEnvironment() closes them
+		$base = new \ReflectionClass(\Hampel\Testing\TestCase::class);
+		$app = $base->getMethod('withOutputBuffersPutBack')->invoke(
+			null,
+			function ()
+			{
+				$this->replayXenForoStart();
+
+				return \XF::setupApp(App::class, ['xf-addons' => $this->addonsToLoad]);
+			},
+			$base->getMethod('phpunitOutputBuffer')->invoke($this)
+		);
 
 		$this->app = $app;
 

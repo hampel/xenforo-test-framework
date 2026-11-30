@@ -26,9 +26,9 @@ trait LegacyCreatesApplication
 }
 
 /**
- * Run in its own process by LegacyCreatesApplicationTest, because a boot that calls \XF::start()
- * inside a test is reported as risky by PHPUnit 13.2 and later, and only a whole run's output
- * shows which it was. Not named *Test.php, so the suite does not collect it.
+ * Run in its own process by LegacyCreatesApplicationTest, so that a risky test fails that run
+ * and not the suite's: this boot calls \XF::start() inside the test, which closes PHPUnit's
+ * output buffer. Not named *Test.php, so the suite does not collect it.
  */
 class LegacyBootProbe extends TestCase
 {

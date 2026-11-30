@@ -23,10 +23,7 @@ Install the newest version your XenForo and PHP allow. Older lines stay on Packa
 v4 and v5 support the same XenForo and PHP versions; v5 is the current line, and
 [UPGRADING.md](UPGRADING.md) describes moving to it.
 
-v5 runs on PHPUnit 10.5, 11, 12 and 13; PHPUnit 13 needs PHP 8.4. From 13.2 PHPUnit reports a test as risky when
-XenForo is started inside it, and `failOnRisky` then fails the run. The framework starts XenForo before the first test,
-so that applies to two kinds of test class only: one whose own `createApplication()` calls `\XF::start()`, and one run
-with `#[RunTestsInSeparateProcesses]`.
+v5 runs on PHPUnit 10.5, 11, 12 and 13; PHPUnit 13 needs PHP 8.4.
 
 Put the version you picked in your addon's `require-dev` as `^5.44`, `^3.0` and so on - the installation section below
 shows the whole file.

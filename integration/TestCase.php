@@ -3,7 +3,6 @@
 namespace Hampel\Testing\Integration;
 
 use Hampel\Testing\TestCase as BaseTestCase;
-use PHPUnit\Runner\Version;
 
 /**
  * Base class for this package's own integration tests.
@@ -94,14 +93,5 @@ abstract class TestCase extends BaseTestCase
 		exec($command . ' 2>&1', $lines, $exitCode);
 
 		return [implode("\n", $lines), $exitCode];
-	}
-
-	/**
-	 * Whether this PHPUnit reports a test that called \XF::start() as risky. From 13.2 it notices
-	 * that its output buffer was closed even when another is opened in its place.
-	 */
-	protected function aStartInsideATestIsRisky(): bool
-	{
-		return version_compare(Version::id(), '13.2.0', '>=');
 	}
 }

@@ -124,17 +124,14 @@ public static function setUpBeforeClass(): void
 }
 ```
 
-`\XF::start()` closes every open output buffer, and inside a test one of them is PHPUnit's. From
-PHPUnit 13.2 a test that happens in is reported as risky, which `failOnRisky` turns into a failed
-run. Three kinds of test class start XenForo inside a test:
+`\XF::start()` closes every open output buffer, and inside a test one of them is PHPUnit's. Three
+kinds of test class start XenForo inside a test, and for each the framework puts PHPUnit's buffer
+back, holding what was written to it before the boot:
 
-* one whose own `createApplication()` calls `\XF::start()` - call `parent::createApplication()`
-  instead, or delete the method
+* one whose own `createApplication()` calls `\XF::start()`
 * one whose `setUpBeforeClass()` does not call the parent's
 * one given `#[RunTestsInSeparateProcesses]`, because PHPUnit calls `setUpBeforeClass()` inside
   the test there
-
-Up to PHPUnit 13.1 none of the three is reported.
 
 ### assertBbCode
 Helper function for testing custom BBCode functions. Simply pass it some BBCode, tell it how you

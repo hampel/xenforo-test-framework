@@ -164,8 +164,7 @@ class SecondBootTest extends TestCase
 
 	/**
 	 * This harness hands its root to the start, because the root comes from the environment. An
-	 * add-on's suite declares it as the default of $rootDir, which is where the start reads it,
-	 * and PHPUnit 13.2 and later report a test that started XenForo itself as risky.
+	 * add-on's suite declares it as the default of $rootDir, which is where the start reads it.
 	 */
 	public function test_a_suite_that_declares_its_root_is_started_from_the_declaration()
 	{
@@ -210,52 +209,28 @@ class SecondBootTest extends TestCase
 	}
 
 	/**
-	 * A suite that is not started before its first test still boots, and on XenForo 2.3.0 its
-	 * second boot replays start() without the require. PHPUnit 13.2 and later report each of those
-	 * tests as risky, so both are read from a run of their own.
+	 * A suite that is not started before its first test still boots, each test calling
+	 * \XF::start() itself, and on XenForo 2.3.0 its second boot replays start() without the
+	 * require. Both close PHPUnit's output buffer, and a run of their own shows it was put back.
 	 */
 	public function test_a_suite_not_started_before_its_first_test_still_boots()
 	{
 		[$output, $exitCode] = $this->runProbeInItsOwnProcess('StartInsideATestProbe.php');
 
-		$this->assertStringNotContainsString('Failures:', $output);
-		$this->assertStringNotContainsString('Errors:', $output);
-
-		if ($this->aStartInsideATestIsRisky())
-		{
-			$this->assertMatchesRegularExpression('/^Tests: 2, Assertions: \d+, Risky: 2\.$/m', $output);
-			$this->assertStringContainsString('closed output buffers other than its own', $output);
-			$this->assertSame(1, $exitCode, 'failOnRisky is set, so the run fails');
-		}
-		else
-		{
-			$this->assertMatchesRegularExpression('/^OK \(2 tests, \d+ assertions\)$/m', $output);
-			$this->assertSame(0, $exitCode);
-		}
+		$this->assertMatchesRegularExpression('/^OK \(2 tests, \d+ assertions\)$/m', $output);
+		$this->assertSame(0, $exitCode);
 	}
 
 	/**
 	 * In a process of its own a test has XenForo started inside it, since that is where PHPUnit
 	 * calls setUpBeforeClass() there.
 	 */
-	public function test_a_test_in_a_process_of_its_own_still_boots()
+	public function test_a_test_in_a_process_of_its_own_boots_and_is_not_risky()
 	{
 		[$output, $exitCode] = $this->runProbeInItsOwnProcess('SeparateProcessProbe.php');
 
-		$this->assertStringNotContainsString('Failures:', $output);
-		$this->assertStringNotContainsString('Errors:', $output);
-
-		if ($this->aStartInsideATestIsRisky())
-		{
-			$this->assertMatchesRegularExpression('/^Tests: 2, Assertions: \d+, Risky: 2\.$/m', $output);
-			$this->assertStringContainsString('closed output buffers other than its own', $output);
-			$this->assertSame(1, $exitCode, 'failOnRisky is set, so the run fails');
-		}
-		else
-		{
-			$this->assertMatchesRegularExpression('/^OK \(2 tests, \d+ assertions\)$/m', $output);
-			$this->assertSame(0, $exitCode);
-		}
+		$this->assertStringContainsString('OK (3 tests, 3 assertions)', $output);
+		$this->assertSame(0, $exitCode);
 	}
 
 	public function test_the_replay_is_for_a_utf8_without_guards_only()

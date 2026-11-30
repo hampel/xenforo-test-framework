@@ -5,6 +5,12 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.44.1
+
+Nothing to do. On PHPUnit 13.2 and later, the three kinds of test class that 5.44.0 left risky
+are no longer reported: a `tests/CreatesApplication.php` kept from an earlier version, a
+`setUpBeforeClass()` that does not call the parent's, and `#[RunTestsInSeparateProcesses]`.
+
 ## 5.44.0
 
 Nothing to do on PHPUnit 10.5, 11 or 12, unless one of your test classes declares
@@ -21,8 +27,9 @@ grep -rnE 'function (setUpBeforeClass|startXenForoBeforeTheFirstTest)\(' tests/
   name, and a differently declared one of the same name is a fatal at class load.
 
 **To move to PHPUnit 13**, which needs PHP 8.4, run `composer update` with `phpunit/phpunit`
-allowed to reach `^13.0`. From 13.2 PHPUnit reports a test as risky when XenForo is started inside
-it, and the shipped `phpunit.xml` fails the run on a risky test. That applies to:
+allowed to reach `^13.0`, and take 5.44.1 or later with it. From 13.2 PHPUnit reports a test as
+risky when XenForo is started inside it, and the shipped `phpunit.xml` fails the run on a risky
+test. On 5.44.0 itself that applies to:
 
 * a test class whose own `createApplication()` calls `\XF::start()` - usually a
   `tests/CreatesApplication.php` kept from an earlier version. Delete the file and its `use` line,

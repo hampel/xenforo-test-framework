@@ -146,10 +146,19 @@ abstract class TestCase extends BaseTestCase
 			return;
 		}
 
+		// no buffer of a test's is open here, except when PHPUnit runs the test in a process of
+		// its own: there it calls this inside the test. A buffer with a handler of its own cannot
+		// be put back from a static method, so the start is left to the test's boot, which can
+		foreach (ob_get_status(true) AS $buffer)
+		{
+			if ($buffer['name'] !== 'default output handler')
+			{
+				return;
+			}
+		}
+
 		require_once "{$rootDir}/src/XF.php";
 
-		// no buffer of a test's is open here, except when PHPUnit runs the test in a process of
-		// its own: there it calls this inside the test
 		self::withOutputBuffersPutBack(function () use ($rootDir)
 		{
 			\XF::start($rootDir);
@@ -441,10 +450,45 @@ abstract class TestCase extends BaseTestCase
 	{
 		// a boot that calls \XF::start() inside a test closes PHPUnit's output buffer; the
 		// framework's own boot starts XenForo before the first test and closes nothing
-		$this->app = self::withOutputBuffersPutBack(function ()
+		$this->app = self::withOutputBuffersPutBack(
+			function ()
+			{
+				return $this->createApplication();
+			},
+			$this->phpunitOutputBuffer()
+		);
+	}
+
+	/**
+	 * The object PHPUnit keeps its output buffer for this test in, and the level that buffer is
+	 * at. From PHPUnit 13.2 the buffer has a handler that records its being closed, and the test
+	 * is reported as risky however faithfully another is opened in its place; starting it again
+	 * through this object is the one way to put it back.
+	 *
+	 * Both are private to PHPUnit, so null is the answer whenever they are not there to read: an
+	 * earlier PHPUnit, which opens a plain buffer, or a later one that keeps it elsewhere.
+	 *
+	 * @return array{0: object, 1: int}|null
+	 */
+	private function phpunitOutputBuffer()
+	{
+		try
 		{
-			return $this->createApplication();
-		});
+			$buffer = (new \ReflectionProperty(BaseTestCase::class, 'outputBuffer'))->getValue($this);
+
+			if (!is_object($buffer) || !is_callable([$buffer, 'start']))
+			{
+				return null;
+			}
+
+			$level = (new \ReflectionProperty($buffer, 'bufferingLevel'))->getValue($buffer);
+
+			return is_int($level) ? [$buffer, $level] : null;
+		}
+		catch (\Throwable $e)
+		{
+			return null;
+		}
 	}
 
 	/**
@@ -454,10 +498,12 @@ abstract class TestCase extends BaseTestCase
 	 * @template T
 	 *
 	 * @param (callable(): T) $callback
+	 * @param array{0: object, 1: int}|null $phpunit - what phpunitOutputBuffer() returned, when
+	 *                                                 one of the open buffers is PHPUnit's
 	 *
 	 * @return T
 	 */
-	private static function withOutputBuffersPutBack(callable $callback)
+	private static function withOutputBuffersPutBack(callable $callback, $phpunit = null)
 	{
 		$level = ob_get_level();
 		$outputBuffer = $level ? (string) ob_get_contents() : '';
@@ -468,7 +514,14 @@ abstract class TestCase extends BaseTestCase
 		{
 			while (ob_get_level() < $level)
 			{
-				\ob_start();
+				if ($phpunit && ob_get_level() === $phpunit[1] - 1)
+				{
+					$phpunit[0]->start();
+				}
+				else
+				{
+					\ob_start();
+				}
 			}
 
 			echo $outputBuffer;

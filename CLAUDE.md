@@ -215,11 +215,19 @@ when another is opened in its place. So the per-test boot skips that call and th
 `standardizeEnvironment()` made as the first start left them: PHPUnit lowers `error_reporting` for
 the length of a test, and without the restore XenForo's handler never sees a template error.
 
-Three kinds of test class still start XenForo inside a test, and each is pinned by a probe that
-`integration/` runs in a process of its own, reading either outcome from its output: a consumer's
-own `createApplication()` calling `\XF::start()`, a `setUpBeforeClass()` that skips the parent's,
-and `#[RunTestsInSeparateProcesses]`, where PHPUnit calls `setUpBeforeClass()` inside the test.
-`refreshApplication()` puts the closed buffers back for those, which is enough up to 13.1.
+Three kinds of test class still start XenForo inside a test: a consumer's own
+`createApplication()` calling `\XF::start()`, a `setUpBeforeClass()` that skips the parent's, and
+`#[RunTestsInSeparateProcesses]`, where PHPUnit calls `setUpBeforeClass()` inside the test (the
+early start sees a buffer with a handler of its own there and leaves the start to the test's
+boot). `refreshApplication()` puts the closed buffers back for those.
+
+**Putting PHPUnit's buffer back reads two of PHPUnit's private properties**
+(`phpunitOutputBuffer()`): the `OutputBuffer` object on `PHPUnit\Framework\TestCase` and its
+level, so that the buffer is restarted through `OutputBuffer::start()`, the only restart 13.2 and
+later do not report. When either is not there to read, a plain buffer is opened instead, which is
+all an earlier PHPUnit needs. **A later PHPUnit that moves them makes those three risky again,
+and nothing else**: each is a probe that `integration/` runs in a process of its own, where
+`failOnRisky` fails the run, so the suite says so on the first PHPUnit that does it.
 
 **The harness hands its root over** (`integration/TestCase::setUpBeforeClass()`), because it comes
 from the environment. The path a consumer takes, the declared default, is exercised only by
