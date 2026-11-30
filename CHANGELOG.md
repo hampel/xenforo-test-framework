@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.44.4 (2026-11-30)
+
+* `composer.json` suggests `hampel/xenforo-phpstan` `^1.0`, its first stable release, in place of
+  `^0.11`
+
 ## 5.44.3 (2026-11-30)
 
 * `setOptions()` is documented as returning `\ArrayObject<string, mixed>` rather than

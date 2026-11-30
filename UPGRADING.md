@@ -5,6 +5,11 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.44.4
+
+Nothing to do. The shipped `extension.neon` works with `hampel/xenforo-phpstan` `^0.11` and
+`^1.0` alike; to move your add-on to the stable line, change its own constraint to `^1.0`.
+
 ## 5.44.3
 
 Nothing to do, unless a test reads a property from what `setOptions()` returns
