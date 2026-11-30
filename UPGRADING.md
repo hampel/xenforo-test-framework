@@ -5,6 +5,12 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.44.3
+
+Nothing to do, unless a test reads a property from what `setOptions()` returns
+(`$this->setOptions([...])->boardTitle`): PHPStan now reports that as a property `ArrayObject`
+does not have. Read it as an array offset, or from `$this->app()->options()`.
+
 ## 5.44.2
 
 Nothing to do.
