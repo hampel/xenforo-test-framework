@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.45.0
+## 5.45.0 (2026-11-30)
 
 * XenForo is started on the real path of `$rootDir`, so `\XF::getRootDirectory()` is absolute
   when `$rootDir` is relative, as `'../../../..'` is. The paths XenForo builds from its root no
