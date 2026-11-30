@@ -3278,7 +3278,8 @@ See the PHP deprecations your add-on's code causes while a callback runs.
 
 **XenForo hides PHP deprecations from a test.** Its boot masks `E_DEPRECATED`, so code that is
 deprecated on the PHP you run passes its tests and writes nothing to the error log. These helpers
-show them for one call.
+show them for one call. XenForo 2.3.0 does not mask it: there a PHP deprecation outside these
+helpers fails the test as an `ErrorException`.
 
 **A deprecation is charged to the line that caused it, which is often not the line that raised
 it.** A `null` your add-on passes into a XenForo function is raised inside XenForo's file. The

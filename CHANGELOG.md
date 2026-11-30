@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.44.2
+
+* docs: `README.md` and `DOCS.md` say that XenForo 2.3.0 does not mask `E_DEPRECATED`, so a PHP
+  deprecation fails a test there as an `ErrorException`
+
 ## 5.44.1 (2026-11-30)
 
 * On PHPUnit 13.2 and later a test is no longer reported as risky when its class has its own

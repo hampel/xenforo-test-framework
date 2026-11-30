@@ -155,8 +155,12 @@ class CallActionTest extends TestCase
 		$extension = $this->app()->container('extension');
 		$extension->addClassExtension($baseClass, $extensionClass);
 
+		// the name XenForo keys the extension under: the one given, except on XenForo 2.3.0, which
+		// adds the Controller suffix to any name that lacks it, whether or not that class exists
+		$named = \XF::getClassForAlias($baseClass);
+
 		$this->expectException(\LogicException::class);
-		$this->expectExceptionMessage("name '$baseClass' instead");
+		$this->expectExceptionMessage("name '$named' instead");
 
 		$this->callAction($extensionClass, 'index', 'admin');
 	}

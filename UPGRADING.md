@@ -5,6 +5,10 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.44.2
+
+Nothing to do.
+
 ## 5.44.1
 
 Nothing to do. On PHPUnit 13.2 and later, the three kinds of test class that 5.44.0 left risky

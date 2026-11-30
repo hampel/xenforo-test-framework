@@ -16,6 +16,15 @@ class LegacyCreatesApplicationTest extends TestCase
 	{
 		[$output, $exitCode] = $this->runProbeInItsOwnProcess('LegacyBootProbe.php');
 
+		if (!str_contains((string) file_get_contents(\XF::getRootDirectory() . '/src/utf8.php'), 'function_exists'))
+		{
+			// XenForo 2.3.0 cannot survive a second \XF::start() in a process, and this boot's
+			// first is the second: the framework has already started XenForo
+			$this->assertStringContainsString('Cannot redeclare utf8_isASCII()', $output);
+
+			return;
+		}
+
 		$this->assertStringContainsString('OK (3 tests, 4 assertions)', $output);
 		$this->assertSame(0, $exitCode);
 	}

@@ -19,9 +19,17 @@ class DeprecationsTest extends TestCase
 		return $addOnId === 'Probe/AddOn' ? __DIR__ . '/Fixtures/DeprecatingAddOn' : parent::addOnDirectory($addOnId);
 	}
 
-	public function test_a_deprecation_is_masked_without_the_helper()
+	public function test_without_the_helper_a_deprecation_is_hidden_where_xenforo_masks_it()
 	{
-		// the control for everything below: the same call, and nothing is seen
+		if (error_reporting() & E_DEPRECATED)
+		{
+			// XenForo 2.3.0 leaves E_DEPRECATED on, and its handler turns the same call into an error
+			$this->expectException(\ErrorException::class);
+			$this->expectExceptionMessage('[E_DEPRECATED]');
+		}
+
+		// the control for everything below: the same call, and where XenForo masks the level
+		// nothing is seen
 		$this->assertSame(0, (new Code())->own());
 	}
 
@@ -120,7 +128,6 @@ class DeprecationsTest extends TestCase
 
 		$this->assertSame($reporting, error_reporting());
 		$this->assertSame($handler, $after);
-		$this->assertSame(0, $reporting & E_DEPRECATED, 'XenForo should have masked E_DEPRECATED');
 	}
 
 	public function test_the_assertion_fails_on_a_direct_deprecation_and_names_both_ends()

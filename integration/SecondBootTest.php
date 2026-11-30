@@ -94,8 +94,9 @@ class SecondBootTest extends TestCase
 			'encoding' => mb_internal_encoding(),
 		];
 
-		// XenForo's own values, so that a boot which put back whatever it found would not pass
-		$this->assertSame(E_ALL & ~E_DEPRECATED, $left['error reporting']);
+		// XenForo's own values, so that a boot which put back whatever it found would not pass.
+		// XenForo 2.3.0 reports every level, and later releases leave E_DEPRECATED out
+		$this->assertContains($left['error reporting'], [E_ALL & ~E_DEPRECATED, E_ALL]);
 		$this->assertSame('UTC', $left['timezone']);
 		$this->assertSame('C', $left['locale']);
 		$this->assertSame('UTF-8', $left['encoding']);
