@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.44.3
+## 5.44.3 (2026-11-30)
 
 * `setOptions()` is documented as returning `\ArrayObject<string, mixed>` rather than
   `XF\Options`, a class XenForo 2.3.0 does not have, so PHPStan no longer reports the method on a
