@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.44.2
+## 5.44.2 (2026-11-30)
 
 * docs: `README.md` and `DOCS.md` say that XenForo 2.3.0 does not mask `E_DEPRECATED`, so a PHP
   deprecation fails a test there as an `ErrorException`
