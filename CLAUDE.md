@@ -357,6 +357,7 @@ everything here installs a fake, and a fake that fails to install produces a gre
 | a whole suite | a suite that collects no tests exits 0 — `failOnEmptyTestSuite` catches it |
 | `hasPermission()` on a built user | every built user landed on the real guest permission combination |
 | `hasAdminPermission()` on a built user | it inherited the test forum's own administrator record |
+| `hasAdminPermission()` on a built user | its `user_id` was changed after building, so its relations reloaded from the forum |
 | `assertReplyIsError($reply, 403)` | two different guards both deny with 403 |
 | `assertDontSee($html, …)` | a template that cannot be found, or that fails, renders as an empty string |
 | `assertDontSee($html, …)` | a rendered template had no `$xf`, so a block reading `$xf.options` did not render |

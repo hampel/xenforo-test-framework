@@ -430,6 +430,12 @@ denied. Pass `permission_combination_id` yourself to use an existing one:
 **A built user has no `Admin` record**, so `hasAdminPermission()` is false. Grant admin permissions
 with `setVisitorAdminPermissions()`, or pass a user you loaded yourself to `actingAs()`.
 
+**Give a built user its `user_id` when building it**, as `actingAsMember(['user_id' => 42])`.
+`setTrusted('user_id', 42)` afterwards drops its `Option`, `Profile`, `Privacy` and `Auth`
+relations and the absent `Admin` record, and XenForo reads them from the forum's user 42 instead.
+`actingAs()`, `dispatch()`, `callAction()` and the render helpers throw a `LogicException` for a
+built user whose id was changed. Any other column can be changed with `setTrusted()`.
+
 A user whose `user_state` is not `valid` uses the guest permission combination, as in XenForo, so
 permissions granted to it have no effect. `actingAsMember()` sets `user_state` to `valid`.
 
@@ -2947,10 +2953,11 @@ $option = $this->makeEntity('XF:Option');
 $option->setTrusted('option_id', 'myaddon_slots');
 ```
 
-**Never do this to a visitor built by `actingAs()`.** Re-keying `user_id` drops the relations the
-visitor was hydrated with, and the next public dispatch then fails inside XenForo with
-`Attempt to read property is_discouraged on null`, which points nowhere near the cause. Pass the id
-in instead: `actingAsMember(['user_id' => 42])`.
+**Never do this to a user built by `actingAsMember()`, `actingAsGuest()` or `buildVisitor()`.**
+Changing `user_id` drops the relations the user was built with, and XenForo then reads them from
+the forum: the rows of whichever real user has that id, or none. `actingAs()`, `dispatch()`,
+`callAction()` and the render helpers refuse to go on with such a user, naming both ids. Pass the
+id in instead: `actingAsMember(['user_id' => 42])`.
 
 ##### Building a fixture that spans relations
 

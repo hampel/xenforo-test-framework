@@ -5,6 +5,22 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.45.1
+
+Nothing to do, unless a test changes the `user_id` of a user it built with `actingAsMember()`,
+`actingAsGuest()` or `buildVisitor()`. That test now stops with a `LogicException` naming both
+ids. Give the id when building instead:
+
+```php
+$this->actingAsMember(['user_id' => 42]);
+```
+
+```bash
+grep -rnE "setTrusted\(\s*['\"]user_id['\"]" tests/
+```
+
+A match on an entity from `makeEntity()` or `createEntity()` is unaffected.
+
 ## 5.45.0
 
 Nothing to do, unless a test compares something with the relative root.

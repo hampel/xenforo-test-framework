@@ -845,6 +845,8 @@ trait InteractsWithTemplates
 	 */
 	private function installGlobalTemplateData(Templater $templater, ?AbstractReply $reply)
 	{
+		$this->requireBuiltVisitorsKeepTheirId();
+
 		$defaultParams = new \ReflectionProperty(Templater::class, 'defaultParams');
 		$current = $defaultParams->getValue($templater)['xf'] ?? null;
 

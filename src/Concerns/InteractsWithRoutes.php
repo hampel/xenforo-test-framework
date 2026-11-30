@@ -203,6 +203,8 @@ trait InteractsWithRoutes
 	 */
 	private function dispatchRequest($routePath, $type, array $input, array $server, $method, $withCsrfToken)
 	{
+		$this->requireBuiltVisitorsKeepTheirId();
+
 		[$classType, $routerKey] = $this->routeTypeConfig($type);
 
 		if ($type === 'admin' && !\XF::visitor()->is_admin)
@@ -402,6 +404,8 @@ trait InteractsWithRoutes
 		array $files = []
 	)
 	{
+		$this->requireBuiltVisitorsKeepTheirId();
+
 		[$classType, $routerKey] = $this->routeTypeConfig($type);
 
 		// same reason as dispatch(): the controller class is resolved through app.classType, and

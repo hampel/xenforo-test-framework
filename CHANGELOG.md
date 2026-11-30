@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.45.1
+
+* `actingAs()`, `dispatch()`, `dispatchWithoutCsrfToken()`, `callAction()` and the render helpers
+  throw a `LogicException` when a user built by `actingAsMember()`, `actingAsGuest()` or
+  `buildVisitor()` has had its `user_id` changed with `setTrusted()` since. The change drops the
+  relations the user was built with, so XenForo read them from the forum's user of that id, or
+  found none. Pass the id when building: `actingAsMember(['user_id' => 42])`
+
 ## 5.45.0 (2026-11-30)
 
 * XenForo is started on the real path of `$rootDir`, so `\XF::getRootDirectory()` is absolute

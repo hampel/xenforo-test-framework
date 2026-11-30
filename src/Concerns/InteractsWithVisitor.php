@@ -25,11 +25,15 @@ trait InteractsWithVisitor
 	/** @var int */
 	private $builtVisitorCount = 0;
 
+	/** @var User[] - the users buildVisitor() has made in this test */
+	private $builtVisitors = [];
+
 	protected function setUpVisitor()
 	{
 		$this->beforeApplicationDestroyed(function ()
 		{
 			$this->restoreVisitor();
+			$this->builtVisitors = [];
 		});
 	}
 
@@ -45,6 +49,8 @@ trait InteractsWithVisitor
 	 */
 	protected function actingAs(User $user, array $permissions = [])
 	{
+		$this->requireBuiltVisitorsKeepTheirId();
+
 		$this->rememberVisitor();
 
 		if ($permissions)
@@ -265,7 +271,42 @@ trait InteractsWithVisitor
 		// self-contained, the same reason each one gets its own permission combination id.
 		$user->hydrateRelation('Admin', null);
 
+		$this->builtVisitors[] = $user;
+
 		return $user;
+	}
+
+	/**
+	 * Refuse to go on with a built user whose user_id was changed after it was built.
+	 *
+	 * A built user carries its Option, Profile, Privacy and Auth relations from XenForo's guest
+	 * defaults, and an Admin relation of none. XenForo drops every relation keyed on a column
+	 * when that column changes, so setTrusted('user_id', ...) leaves the user to load them from
+	 * the forum: the rows of whichever real user has that id, an administrator record included,
+	 * or nothing at all. Neither is the user the test built.
+	 *
+	 * @return void
+	 */
+	private function requireBuiltVisitorsKeepTheirId()
+	{
+		foreach ($this->builtVisitors AS $user)
+		{
+			if (!$user->isChanged('user_id'))
+			{
+				continue;
+			}
+
+			$was = $user->getExistingValue('user_id');
+			$now = $user->user_id;
+
+			throw new \LogicException(
+				"A user built by actingAsMember(), actingAsGuest() or buildVisitor() had its user_id"
+				. " changed from $was to $now after it was built. XenForo drops the relations a user"
+				. ' was built with when its id changes - Option, Profile, Privacy, Auth and the'
+				. " absent Admin record - and reads them from the forum's user $now instead, or"
+				. " finds none. Give the id when building: actingAsMember(['user_id' => $now])."
+			);
+		}
 	}
 
 	/**
