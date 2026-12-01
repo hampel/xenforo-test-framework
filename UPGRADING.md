@@ -5,6 +5,12 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.45.3
+
+Nothing to do. A test that relied on an earlier test having restored the `phar` stream wrapper
+now starts without it, as it did before 5.44.0, and calls `stream_wrapper_restore('phar')`
+itself.
+
 ## 5.45.2
 
 Nothing to do. If a test makes a user with `makeEntity('XF:User')` and then sets its `user_id`,

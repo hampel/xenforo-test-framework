@@ -229,7 +229,8 @@ output buffer, PHPUnit's among them, and from PHPUnit 13.2 a test that closes it
 when another is opened in its place. So the per-test boot skips that call and the require of
 `src/utf8.php` (which XenForo 2.3.0 cannot survive twice), and puts back the four settings
 `standardizeEnvironment()` made as the first start left them: PHPUnit lowers `error_reporting` for
-the length of a test, and without the restore XenForo's handler never sees a template error.
+the length of a test, and without the restore XenForo's handler never sees a template error. It
+also unregisters the `phar` stream wrapper again, which a test may have restored.
 
 Three kinds of test class still start XenForo inside a test: a consumer's own
 `createApplication()` calling `\XF::start()`, a `setUpBeforeClass()` that skips the parent's, and

@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.45.3
+
+* Every test starts with the `phar` stream wrapper unregistered again, as XenForo leaves it. Since
+  5.44.0 a test that called `stream_wrapper_restore('phar')` left the wrapper registered for the
+  tests after it, where a second restore raised `phar:// was never changed, nothing to restore`
+
 ## 5.45.2 (2026-12-01)
 
 * `DOCS.md` no longer says that an unsaved entity cannot load its relations: once a key column is

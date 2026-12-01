@@ -99,7 +99,7 @@ abstract class TestCase extends BaseTestCase
 	 * What \XF::standardizeEnvironment() left when it ran before the first test, for the settings
 	 * a test or PHPUnit can change afterwards.
 	 *
-	 * @var array{errorReporting: int, timezone: string, locale: string|false, encoding: string}|null
+	 * @var array{errorReporting: int, timezone: string, locale: string|false, encoding: string, pharWrapper: bool}|null
 	 */
 	private static $environmentStartLeft;
 
@@ -172,6 +172,7 @@ abstract class TestCase extends BaseTestCase
 			'timezone' => date_default_timezone_get(),
 			'locale' => setlocale(LC_ALL, '0'),
 			'encoding' => (string) mb_internal_encoding(),
+			'pharWrapper' => in_array('phar', stream_get_wrappers(), true),
 		];
 
 		// the handlers start() installed belong to no test, and PHPUnit reports a test that ends
@@ -262,7 +263,7 @@ abstract class TestCase extends BaseTestCase
 	 * start() apart from the require of src/utf8.php and from standardizeEnvironment(), which
 	 * would close PHPUnit's output buffer. The settings standardizeEnvironment() makes are put
 	 * back as it left them instead, since PHPUnit lowers error_reporting for the length of a test
-	 * and an earlier test may have changed the others.
+	 * and an earlier test may have changed the others - the phar stream wrapper among them.
 	 *
 	 * @return void
 	 */
@@ -279,6 +280,13 @@ abstract class TestCase extends BaseTestCase
 			setlocale(LC_ALL, $environment['locale']);
 		}
 		mb_internal_encoding($environment['encoding']);
+
+		// standardizeEnvironment() unregisters the phar stream wrapper, and a test that restored
+		// it to read a phar would otherwise leave it registered for every test after it
+		if (!$environment['pharWrapper'] && in_array('phar', stream_get_wrappers(), true))
+		{
+			stream_wrapper_unregister('phar');
+		}
 
 		$this->replayXenForoStartAfterEnvironment();
 	}
