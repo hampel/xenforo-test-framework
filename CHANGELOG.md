@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.45.2
+## 5.45.2 (2026-12-01)
 
 * `DOCS.md` no longer says that an unsaved entity cannot load its relations: once a key column is
   set, XenForo loads the relation from the forum by it. An unsaved `XF:User` given a `user_id`
