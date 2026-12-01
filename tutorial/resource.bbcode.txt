@@ -23,7 +23,7 @@ These releases within v5 ask something of you beyond [ICODE]composer update[/ICO
 [*][B]5.15.0 — a [ICODE]POST[/ICODE] dispatch asserting a refusal changes meaning.[/B] [ICODE]dispatch()[/ICODE] now sends a valid CSRF token for anything that is not a [ICODE]GET[/ICODE], so your controller's own reply comes back. Use [ICODE]dispatchWithoutCsrfToken()[/ICODE] where the refusal is the point. Find them with [ICODE]git grep -nE "dispatch\(.*'POST'" -- tests/[/ICODE].
 [*][B]5.19.0 — a redirect url from an [ICODE]admin[/ICODE] or [ICODE]api[/ICODE] route is built by that route's own router.[/B] It was built by the public one. And if your development forum has [I]Use full friendly URLs[/I] on, a dispatch that was answering with a redirect to itself now reaches the controller — the FAQ has the detail.
 [*][B]5.25.0 — declare one [ICODE]$addonsToLoad[/ICODE] for the whole suite.[/B] A test class naming more addons than its siblings is refused in [ICODE]setUp()[/ICODE], because the extensions it asks for reach it only when it happens to run first. This release also makes [ICODE]assertNoUnresolvedPhrases()[/ICODE] report a key that ends at the prefix it was given — see that helper below.
-[*][B]5.29.0 to 5.41.0 — new helper names.[/B] Every release adding a helper lists its names in UPGRADING.md with a grep to run first: a private method of the same name in one of your test classes is a fatal at class load.
+[*][B]5.29.0 to 5.44.0 — new helper names.[/B] Every release adding a helper lists its names in UPGRADING.md with a grep to run first: a private method of the same name in one of your test classes is a fatal at class load.
 [*][B]5.34.0 — re-copy [ICODE]phpunit.xml[/ICODE] for a coverage report.[/B] It declares a [ICODE]<source>[/ICODE] block, so [ICODE]--coverage-text[/ICODE] reports on your addon without a filter on the command line. Without it the suite runs as before.
 [*][B]5.41.0 — delete a [ICODE]createApplication()[/ICODE] of your own[/B], or call the parent from it. On a XenForo whose [ICODE]src/utf8.php[/ICODE] has no [ICODE]function_exists()[/ICODE] guards, 2.3.0 among them, the second test in a process now boots through a replay that an override bypasses.
 [/LIST]
@@ -301,7 +301,7 @@ Add the following to your addon's [ICODE]composer.json[/ICODE], or create one wi
 
 [CODE=json]{
     "require-dev": {
-        "hampel/xenforo-test-framework": "^5.41",
+        "hampel/xenforo-test-framework": "^5.45",
         "nesbot/carbon": "^3.0"
     },
     "autoload-dev": {
