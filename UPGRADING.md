@@ -5,6 +5,10 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.45.4
+
+Nothing to do.
+
 ## 5.45.3
 
 Nothing to do. A test that relied on an earlier test having restored the `phar` stream wrapper
@@ -96,10 +100,12 @@ grep -rnE 'function (setUpBeforeClass|startXenForoBeforeTheFirstTest)\(' tests/
 * Rename a `startXenForoBeforeTheFirstTest()` of your own. `TestCase` now has a method of that
   name, and a differently declared one of the same name is a fatal at class load.
 
-**To move to PHPUnit 13**, which needs PHP 8.4, run `composer update` with `phpunit/phpunit`
-allowed to reach `^13.0`, and take 5.44.1 or later with it. From 13.2 PHPUnit reports a test as
-risky when XenForo is started inside it, and the shipped `phpunit.xml` fails the run on a risky
-test. On 5.44.0 itself that applies to:
+**To move to PHPUnit 13**, which needs PHP 8.4.1, run `composer update` with `phpunit/phpunit`
+allowed to reach `^13.0`, and take 5.44.1 or later with it. Composer resolves for
+`config.platform.php` where your `composer.json` sets it, so with a pin below 8.4.1 the update
+stays on PHPUnit 12, or fails when `^13.0` is the only line allowed. From 13.2 PHPUnit reports a
+test as risky when XenForo is started inside it, and the shipped `phpunit.xml` fails the run on a
+risky test. On 5.44.0 itself that applies to:
 
 * a test class whose own `createApplication()` calls `\XF::start()` - usually a
   `tests/CreatesApplication.php` kept from an earlier version. Delete the file and its `use` line,
