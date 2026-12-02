@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.45.4
+## 5.45.4 (2026-12-02)
 
 * docs: `README.md` and `UPGRADING.md` say that PHPUnit 13 needs PHP 8.4.1, and that Composer does
   not select it while `config.platform.php` is below that
