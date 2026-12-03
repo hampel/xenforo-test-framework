@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.47.0
+## 5.47.0 (2026-12-03)
 
 * `swapMailTransport()` sends the forum's mail through a transport of the test's own, with
   mail queueing disabled and the `mailer` rebuilt as `fakesMail()` does. The mail assertions work
