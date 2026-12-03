@@ -5,6 +5,7 @@ namespace Hampel\Testing\Concerns;
 use Hampel\Testing\Error;
 use PHPUnit\Framework\Assert as PHPUnit;
 use XF\Container;
+use XF\Util\File;
 
 trait InteractsWithErrors
 {
@@ -48,10 +49,23 @@ trait InteractsWithErrors
 	 * or that asserts none were written. Run it under UsesDatabaseTransactions, or remove the
 	 * rows it writes.
 	 *
+	 * XenForo's logger writes nothing when it finds no install-lock.php in internal-data, so
+	 * this refuses there: the forum's handler would be back and the log would stay empty.
+	 *
 	 * @return void
+	 * @throws \LogicException
 	 */
 	protected function usesRealErrorLog()
 	{
+		if (!File::installLockExists(false))
+		{
+			throw new \LogicException(
+				'usesRealErrorLog(): XenForo writes nothing to xf_error_log unless it finds'
+				. ' install-lock.php in internal-data, and it found none. A test that points'
+				. ' internal-data somewhere else writes that file there first'
+			);
+		}
+
 		if (!($this->app['error'] instanceof Error))
 		{
 			return;

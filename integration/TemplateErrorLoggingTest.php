@@ -132,6 +132,27 @@ class TemplateErrorLoggingTest extends TestCase
 	}
 
 	/**
+	 * XenForo logs nothing unless it finds install-lock.php in internal-data, and keeps the first
+	 * answer for the life of the process, so the order is the subject: the swap comes first, in
+	 * the first test of a process of its own.
+	 */
+	public function test_the_real_log_is_written_whichever_test_swapped_internal_data_first()
+	{
+		[$output, $exitCode] = $this->runProbeInItsOwnProcess('InstallLockProbe.php');
+
+		$this->assertMatchesRegularExpression('/^OK \(2 tests, \d+ assertions\)$/m', $output);
+		$this->assertSame(0, $exitCode);
+	}
+
+	public function test_the_real_log_is_refused_where_xenforo_finds_no_install_lock()
+	{
+		[$output, $exitCode] = $this->runProbeInItsOwnProcess('InstallLockAbsentProbe.php');
+
+		$this->assertMatchesRegularExpression('/^OK \(2 tests, \d+ assertions\)$/m', $output);
+		$this->assertSame(0, $exitCode);
+	}
+
+	/**
 	 * A template of this test's own that raises a template error when rendered.
 	 *
 	 * This used to render a core template, on the belief that it could not render cleanly without

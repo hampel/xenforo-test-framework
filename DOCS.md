@@ -3316,8 +3316,14 @@ itself: one that reads the rows a logged error leaves, or that asserts none were
 that asserts nothing was written to `xf_error_log` passes whatever the code does while the fake is
 installed**, so call this first.
 
-The rows are real. Use `UsesDatabaseTransactions` on the test class, or delete what the test wrote.
-`fakesErrors()` installs the fake again.
+**The rows are real.** Use `UsesDatabaseTransactions` on the test class, or delete what the test
+wrote. `fakesErrors()` installs the fake again.
+
+XenForo writes nothing to `xf_error_log` unless it finds `install-lock.php` in internal-data, and
+this throws a `LogicException` when it finds none. A test that points internal-data somewhere
+else, with `swapFs('internal-data')` or a directory of its own, can still use the real log: the
+forum's own lock is read as the first test of a run starts. On a XenForo release that looks for
+the file every time, write `install-lock.php` to the new internal-data before calling this.
 
 ##### Parameters:
 

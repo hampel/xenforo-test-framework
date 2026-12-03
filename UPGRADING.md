@@ -9,6 +9,10 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 Nothing to do beyond the steps for 5.46.0, which now name one more case.
 
+`usesRealErrorLog()` throws a `LogicException` where XenForo would write nothing because it finds
+no `install-lock.php` in internal-data. A test that meets it writes that file to the internal-data
+it uses before the call.
+
 ## 5.46.0
 
 Every test now starts with the error fake installed. A constraint of `^5.0` or later already
@@ -32,6 +36,9 @@ grep -rnE 'function usesRealErrorLog\(' tests/
   on the forum's answer.
 * Rename a `usesRealErrorLog()` of your own. `TestCase` now has a method of that name, and a
   differently declared one of the same name is a fatal at class load.
+
+**A test that calls `usesRealErrorLog()` writes real rows to the forum's error log.** Put its
+class under `UsesDatabaseTransactions`, or delete the rows it wrote.
 
 Calls to `fakesErrors()` can stay. One made part-way through a test installs an empty fake, so
 errors logged earlier in that test are no longer there to assert on; before, they were in the

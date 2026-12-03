@@ -388,6 +388,14 @@ or a logged exception is held for the test's assertions and nothing is written t
 that nothing reached `xf_error_log` is vacuous while the fake is installed, here and in a
 consumer's suite: `integration/TemplateErrorLoggingTest.php` asserts both sides.
 
+**The real logger writes nothing unless XenForo finds `install-lock.php` in internal-data**, and
+`XF\Util\File::installLockExists()` keeps its first answer in a function static for the life of
+the process. So `refreshApplication()` asks once, before any test can swap internal-data, and
+decaches `fs` afterwards if asking built it; `usesRealErrorLog()` refuses when the answer is no.
+Both are probes run in a process of their own, since the order of the first two tests is the
+subject. **A probe for this must not call `installLockExists()` before the swap**: that is the
+asking under test, and the probe then passes without the framework's.
+
 ## Documentation
 
 - `README.md` — the tutorial: theory, installation, `build.json` cleanup, limitations.

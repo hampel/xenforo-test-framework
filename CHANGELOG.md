@@ -2,6 +2,11 @@
 
 ## 5.46.1
 
+* `usesRealErrorLog()` writes to `xf_error_log` after a test has swapped internal-data, with
+  `swapFs('internal-data')` or a directory of its own. It wrote nothing in that test and in every
+  later test of the run
+* `usesRealErrorLog()` throws a `LogicException` where XenForo would write nothing because it
+  finds no `install-lock.php` in internal-data
 * docs: `UPGRADING.md` for 5.46.0 also covers a test of code that reads `xf_error_log` itself, and
   says that the change arrives with a plain `composer update`
 

@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Mockery\MockInterface;
 use PHPUnit\Framework\TestCase as BaseTestCase;
+use XF\Util\File;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -102,6 +103,13 @@ abstract class TestCase extends BaseTestCase
 	 * @var array{errorReporting: int, timezone: string, locale: string|false, encoding: string, pharWrapper: bool}|null
 	 */
 	private static $environmentStartLeft;
+
+	/**
+	 * Whether XenForo has been asked for its install lock in this process.
+	 *
+	 * @var bool
+	 */
+	private static $installLockAsked = false;
 
 	/**
 	 * Start XenForo once for the process, before PHPUnit opens the first test's output buffer.
@@ -485,8 +493,42 @@ abstract class TestCase extends BaseTestCase
 			$this->phpunitOutputBuffer()
 		);
 
+		$this->askXenForoForItsInstallLock();
+
 		// what a test logs stays out of the forum's error log unless the test asks otherwise
 		$this->fakesErrors();
+	}
+
+	/**
+	 * XenForo's error logger writes nothing unless it finds install-lock.php in internal-data,
+	 * and from some release on it keeps the first answer for the life of the process. Asked here,
+	 * before a test can point internal-data anywhere else, the answer kept is the forum's own;
+	 * asked first by a test that had swapped internal-data, it would be "not installed" for
+	 * every test after it.
+	 *
+	 * Once in a process, and the filesystem is left unbuilt if that is how it was found, so that
+	 * a test which changes the adapters in the config still meets a filesystem built from them.
+	 *
+	 * @return void
+	 */
+	private function askXenForoForItsInstallLock()
+	{
+		if (self::$installLockAsked)
+		{
+			return;
+		}
+
+		self::$installLockAsked = true;
+
+		$container = $this->app->container();
+		$filesystemWasBuilt = $container->isCached('fs');
+
+		File::installLockExists(false);
+
+		if (!$filesystemWasBuilt)
+		{
+			$container->decache('fs');
+		}
 	}
 
 	/**
