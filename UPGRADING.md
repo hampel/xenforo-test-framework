@@ -5,6 +5,18 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.47.0
+
+`swapMailTransport()` is a new protected method on the test case. A helper of that name in your own
+`tests/TestCase.php` or a trait it uses has to be compatible with it, or renamed:
+
+```bash
+grep -rnE 'function swapMailTransport\(' tests/
+```
+
+A test that swaps `mailer.transport` and decaches `mailer` itself goes on working, and can call
+`swapMailTransport()` with its transport instead.
+
 ## 5.46.1
 
 Nothing to do beyond the steps for 5.46.0, which now name one more case.

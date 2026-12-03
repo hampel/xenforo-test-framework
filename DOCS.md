@@ -4216,6 +4216,64 @@ class MailTest extends TestCase
 Refer to the `Hampel\Testing\Concerns\InteractsWithMail` trait for full details of available mail validation 
 functions.
 
+### swapMailTransport
+Send the forum's mail through a transport of your own, for a test that needs something to happen as
+a message is sent: an error logged part way, a delay, a count. Mail queueing is disabled, so mail
+sent with `queue()` reaches the transport as mail sent with `send()` does, and it works whether or
+not the mailer has already been built.
+
+**Extend `Hampel\Testing\Mail\TestTransport` and call `parent::doSend()`** to keep what
+`fakesMail()` gives: the mail assertions, `getSentMail()`, `failWith()`. Any other Symfony
+transport is sent through as well, and the mail assertions then throw, since they have nothing to
+read.
+
+**Build the mail after the swap**, as with `fakesMail()`: a mail built beforehand holds the mailer
+it was built from.
+
+##### Parameters:
+
+* `transport` - a `Symfony\Component\Mailer\Transport\TransportInterface`
+
+##### Returns:
+
+The transport handed over.
+
+##### Example:
+
+```php
+<?php namespace Tests\Unit;
+
+use Hampel\Testing\Mail\TestTransport;
+use Symfony\Component\Mailer\SentMessage;
+use Tests\TestCase;
+
+class MailTransportTest extends TestCase
+{
+	public function test_an_error_logged_while_sending_is_noticed()
+	{
+		$this->swapMailTransport(new class extends TestTransport
+		{
+			protected function doSend(SentMessage $message): void
+			{
+				\XF::logError('logged while the mail was sent');
+
+				parent::doSend($message);
+			}
+		});
+
+		// execute some test code which sends an email, for example:
+		$this->app()->mailer()
+				  ->newMail()
+				  ->setTo('foo@example.com')
+				  ->setContent('The subject of our mail', '<p>The body of our mail</p>')
+				  ->send();
+
+		$this->assertMailSentTimes(1);
+		$this->assertErrorLogged('logged while the mail was sent');
+	}
+}
+```
+
 ### createTempDirectory
 Create an empty temporary directory to write into, and have the framework remove it.
 
@@ -4259,7 +4317,8 @@ $this->setConfig('enableMailQueue', false);
 $this->app()->container()->decache('mailer');
 ```
 
-`fakesMail()`, `swapFs()` and `mockFs()` already do this for the keys they change.
+`fakesMail()`, `swapMailTransport()`, `swapFs()` and `mockFs()` already do this for the keys they
+change.
 
 ##### Parameters:
 

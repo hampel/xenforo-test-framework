@@ -4,6 +4,7 @@ namespace Hampel\Testing\Concerns;
 
 use Hampel\Testing\Mail\TestTransport;
 use PHPUnit\Framework\Assert as PHPUnit;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Email;
 use XF\Container;
 
@@ -38,12 +39,46 @@ trait InteractsWithMail
 		return $this->getMailTransport();
 	}
 
+	/**
+	 * Send the forum's mail through a transport of the test's own, such as a subclass of
+	 * TestTransport that does something as each message is sent. Mail queueing is disabled, so
+	 * queue() reaches the transport as send() does.
+	 *
+	 * The mail assertions read a TestTransport, so they work when the transport extends it and
+	 * throw when it does not.
+	 *
+	 * @template T of TransportInterface
+	 *
+	 * @param T $transport
+	 *
+	 * @return T
+	 */
+	protected function swapMailTransport(TransportInterface $transport)
+	{
+		// the queue flag and the decache, for the reasons fakesMail() gives
+		$this->setConfig('enableMailQueue', false);
+
+		$this->swap('mailer.transport', $transport);
+
+		$this->app()->container()->decache('mailer');
+
+		return $transport;
+	}
+
+	/**
+	 * @return TestTransport
+	 *
+	 * @throws \Exception - when the transport installed is not a TestTransport
+	 */
 	protected function getMailTransport()
 	{
 		$transport = $this->app['mailer.transport'];
 		if (!($transport instanceof TestTransport))
 		{
-			throw new \Exception("Test mailer transport not set up - call fakesMail() first");
+			throw new \Exception(
+				'Test mailer transport not set up - call fakesMail() first, or hand'
+				. ' swapMailTransport() a transport that extends ' . TestTransport::class
+			);
 		}
 		return $transport;
 	}

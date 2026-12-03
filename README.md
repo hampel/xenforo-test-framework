@@ -420,7 +420,7 @@ We also have fake systems which log interactions with the subsystem and then all
 * `fakesJobs` - and `runJobToCompletion`, which runs a job until it completes, and `runDeferred`,
   which runs work queued with `\XF::runOnce()`
 * `fakesLogger`
-* `fakesMail`
+* `fakesMail` - and `swapMailTransport`, which sends mail through a transport of your own
 * `fakesSimpleCache`
 * `fakesRegistry`
 * `fakesHttp` - and `fakesHttpByUrl`, which picks the response by request URL rather than by the
