@@ -3,6 +3,7 @@
 namespace Hampel\Testing\Integration;
 
 use Hampel\Testing\App;
+use Hampel\Testing\Error;
 
 /**
  * \XF::start() runs once in a process, before the first test, and every test's boot repeats what
@@ -77,6 +78,7 @@ class SecondBootTest extends TestCase
 		$this->assertInstanceOf(App::class, $this->app());
 		$this->assertSame($this->app(), \XF::app());
 		$this->assertSame(1, $this->app()->db()->fetchOne('SELECT 1'), 'the second application works');
+		$this->assertInstanceOf(Error::class, $this->app()->error(), 'and has the error fake, as the first did');
 		$this->assertGreaterThan(0, \XF::$time, 'the request time is set');
 		if ($hasReservedMemory)
 		{

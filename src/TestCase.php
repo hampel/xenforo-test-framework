@@ -484,6 +484,9 @@ abstract class TestCase extends BaseTestCase
 			},
 			$this->phpunitOutputBuffer()
 		);
+
+		// what a test logs stays out of the forum's error log unless the test asks otherwise
+		$this->fakesErrors();
 	}
 
 	/**

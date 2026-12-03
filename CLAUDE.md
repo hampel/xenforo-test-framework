@@ -382,9 +382,11 @@ Rules that follow:
   interact. `test_a_second_fake_replaces_the_first` built its client after both fakes, in the test
   written for exactly that hazard. Vary the construction order, or say which one was tested.
 
-**`renderTemplate()` writing template errors to the real `xf_error_log` is intended** — the test
-writer opts out with `fakesErrors()`, which keeps the errors available to the test. Do not suppress
-the logging by default.
+**Every test starts with the error fake installed** (`refreshApplication()`), so a template error
+or a logged exception is held for the test's assertions and nothing is written to the forum's
+`xf_error_log`. A test that needs the forum's own logger calls `usesRealErrorLog()`. An assertion
+that nothing reached `xf_error_log` is vacuous while the fake is installed, here and in a
+consumer's suite: `integration/TemplateErrorLoggingTest.php` asserts both sides.
 
 ## Documentation
 

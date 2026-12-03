@@ -1439,13 +1439,12 @@ $this->assertDontSee($action, 'Delete for ever');
 `assertNoUnresolvedPhrases()` needs no such handling: it reads these four parameters itself, so the
 call that is given the HTML covers them too.
 
-**A render on a development forum shared with other add-ons raises other add-ons' errors, and
-writes them to the forum's `xf_error_log`.** Template modifications belong to the install rather
-than to `$addonsToLoad`, so a core template carries every installed add-on's, and a sibling's
-modification reading a column its own entity extension declares warns on a page that is faultless
-in a browser. Call `fakesErrors()` before the render to keep the rows out of the forum - they stay
-available to the assertions - and see `assertNoTemplateErrors()` for which of those errors your
-add-on can honestly assert on.
+**A render on a development forum shared with other add-ons raises other add-ons' errors.**
+Template modifications belong to the install rather than to `$addonsToLoad`, so a core template
+carries every installed add-on's, and a sibling's modification reading a column its own entity
+extension declares warns on a page that is faultless in a browser. The error fake every test
+starts with holds them, so none is written to the forum's `xf_error_log`; see
+`assertNoTemplateErrors()` for which of those errors your add-on can honestly assert on.
 
 ### renderMacro
 Render one macro from a template, with the arguments a caller would pass it - for a macro your
@@ -1616,11 +1615,9 @@ $this->assertNoTemplateErrors();
 
 It covers every render in the test, not only the last.
 
-**A template error is also written to the forum's `xf_error_log`.** To prevent that, either:
-
-* call `fakesErrors()` before the render - the errors are still available to
-  `assertNoTemplateErrors()`, and `assertExceptionLogged()` can assert on them; or
-* use `UsesDatabaseTransactions` on the test class, which rolls the rows back.
+**A template error is also logged.** Every test starts with the error fake installed, so the
+error is held there, where `assertExceptionLogged()` can assert on it, and is not written to the
+forum's `xf_error_log`. A test that has called `usesRealErrorLog()` writes it to the forum.
 
 **On a development forum shared with other add-ons, the blanket form is about the forum rather than
 about your add-on.** `$addonsToLoad` loads no sibling's class extensions, but template modifications
@@ -2180,7 +2177,7 @@ section, the controller, the template name - renders as it does in a browser.
 
 **The container renders the forum's real navigation, notices and sidebar widgets.** On a shared
 forum a sibling add-on's modification or widget can raise a template error here that the reply
-alone did not: call `fakesErrors()`, and filter `assertNoTemplateErrors()` to your own templates.
+alone did not: filter `assertNoTemplateErrors()` to your own templates.
 `['skipSidebarWidgets' => true]` leaves the widgets out.
 
 It refuses what `renderReply()` refuses: anything but a View, and a reply under the Cli
@@ -3212,8 +3209,13 @@ $user->user_state;      // 'valid'
 replaces `offsetGet()` too, so `$user['user_state']` fails unless it is stubbed in its own right.
 
 ### fakesErrors
-Allow us to assert that certain errors were (or were not) thrown as a result of executing our test code, without
-side-effects (ie no logs written to database).
+Assert that certain errors were (or were not) logged by the code under test, without anything
+being written to the forum's `xf_error_log`.
+
+**Every test starts with the error fake installed**, so the assertions below work without a call
+to `fakesErrors()`. Calling it installs a fresh, empty fake: what was logged before the call is no
+longer there to assert on. A test whose subject is the forum's own error log calls
+`usesRealErrorLog()`.
 
 ##### Parameters:
 
@@ -3303,6 +3305,41 @@ class ErrorTest extends TestCase
 
 Refer to the `Hampel\Testing\Concerns\InteractsWithErrors` trait for full details of available error validation 
 functions.
+
+
+### usesRealErrorLog
+Put the forum's own error handler back for the rest of the test, so that what the code under test
+logs is written to `xf_error_log`.
+
+Every test starts with the error fake installed. This is for a test whose subject is the log
+itself: one that reads the rows a logged error leaves, or that asserts none were written. **A test
+that asserts nothing was written to `xf_error_log` passes whatever the code does while the fake is
+installed**, so call this first.
+
+The rows are real. Use `UsesDatabaseTransactions` on the test class, or delete what the test wrote.
+`fakesErrors()` installs the fake again.
+
+##### Parameters:
+
+none
+
+##### Example:
+
+```php
+use UsesDatabaseTransactions;
+
+public function test_a_failed_import_is_written_to_the_error_log()
+{
+    $this->usesRealErrorLog();
+
+    \XF::logError('MyAddon: the import failed');
+
+    $this->assertSame(1, (int) $this->app()->db()->fetchOne(
+        'SELECT COUNT(*) FROM xf_error_log WHERE message = ?',
+        'MyAddon: the import failed'
+    ));
+}
+```
 
 ### collectDeprecations / assertNoDeprecations
 See the PHP deprecations your add-on's code causes while a callback runs.

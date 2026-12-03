@@ -3,41 +3,66 @@
 namespace Hampel\Testing\Integration;
 
 use Hampel\Testing\Concerns\UsesDatabaseTransactions;
+use Hampel\Testing\Error;
 
 /**
- * A template error reaches the forum's real error log, and fakesErrors() is how a test opts out.
- * Both halves are asserted, since the positive alone would pass if renderTemplate() stopped
- * logging.
+ * A test starts with the error fake installed, so a template error stays out of the forum's real
+ * error log, and usesRealErrorLog() is how a test asks for the forum's own logger. Each half has
+ * its positive beside it: that nothing was written proves little unless something was logged.
  *
- * The class runs in a transaction, so the rows the control writes are rolled back.
+ * The class runs in a transaction, so the rows the real logger writes are rolled back.
  */
 class TemplateErrorLoggingTest extends TestCase
 {
 	use UsesDatabaseTransactions;
 
-	public function test_fakes_errors_keeps_template_errors_out_of_the_error_log()
+	public function test_a_template_error_stays_out_of_the_error_log_by_default()
 	{
-		$this->fakesErrors();
 		$template = $this->givenATemplateThatErrors();
 
 		$before = $this->errorLogRows();
 		$html = $this->renderTemplate($template);
 		$after = $this->errorLogRows();
 
-		$this->assertSame($before, $after, 'fakesErrors() should keep the rows out of xf_error_log');
+		$this->assertSame($before, $after, 'nothing should reach xf_error_log from an ordinary test');
 
-		// and the errors are still there to assert on - the fake hides them from the forum, not
-		// from the test, which is what makes opting out cheap
+		// and the error is still there to assert on - the fake hides it from the forum, not from
+		// the test. Without the fake getErrorFake() throws, so this half fails on any forum
 		$this->assertNotEmpty($this->app()->templater()->getTemplateErrors());
 		$this->assertNotSame('', $html);
+		$this->assertNotEmpty(
+			array_filter($this->getLoggedMessages(), function ($message)
+			{
+				return strpos($message, 'Template error: ') === 0;
+			}),
+			'the fake holds the template error'
+		);
 	}
 
-	public function test_without_the_fake_the_rows_really_are_written()
+	public function test_a_logged_error_stays_out_of_the_error_log_by_default()
 	{
+		$before = $this->errorLogRows();
+		\XF::logError('zzerrorlog default probe');
+
+		$this->assertSame($before, $this->errorLogRows());
+		$this->assertErrorLogged('zzerrorlog default probe');
+	}
+
+	public function test_the_real_error_log_is_written_when_a_test_asks_for_it()
+	{
+		$this->usesRealErrorLog();
+
+		$this->assertNotInstanceOf(Error::class, $this->app()->error(), 'the forum\'s own handler is back');
+
 		// XenForo 2.3.0's logger writes nothing from the command line: it fails on the empty IP
 		// address a request has there, and swallows the failure. So what a template error should
 		// add is whatever the forum's own logger adds when it is handed an exception
 		$forumLogsFromTheCommandLine = $this->app()->error()->logException(new \Exception('a probe of the logger'));
+		$this->assertSame(
+			\XF::$versionId >= 2030170,
+			$forumLogsFromTheCommandLine,
+			'only XenForo 2.3.0 is known to log nothing from the command line'
+		);
 
 		$template = $this->givenATemplateThatErrors();
 
@@ -52,11 +77,58 @@ class TemplateErrorLoggingTest extends TestCase
 			return;
 		}
 
-		$this->assertGreaterThan(
-			$before,
-			$after,
-			'the control: without fakesErrors() a template error reaches the real logger'
-		);
+		$this->assertGreaterThan($before, $after, 'a template error reaches the real logger');
+	}
+
+	public function test_the_handler_put_back_is_the_one_the_container_held()
+	{
+		$mine = new \XF\Error($this->app());
+
+		$this->usesRealErrorLog();
+		$this->swap('error', $mine);
+		$this->fakesErrors();
+		$this->assertInstanceOf(Error::class, $this->app()->error());
+
+		$this->usesRealErrorLog();
+
+		$this->assertSame($mine, $this->app()->error());
+	}
+
+	public function test_a_fake_installed_after_the_real_log_keeps_the_rows_out_again()
+	{
+		$this->usesRealErrorLog();
+		$fake = $this->fakesErrors();
+
+		$before = $this->errorLogRows();
+		\XF::logError('zzerrorlog after the real log');
+
+		$this->assertSame($before, $this->errorLogRows());
+		$this->assertSame($fake, $this->app()->error());
+		$this->assertErrorLogged('zzerrorlog after the real log');
+	}
+
+	public function test_a_second_fake_replaces_the_first()
+	{
+		$first = $this->getErrorFake();
+		\XF::logError('zzerrorlog logged to the first');
+
+		$second = $this->fakesErrors();
+		\XF::logError('zzerrorlog logged to the second');
+
+		$this->assertNotSame($first, $second);
+		$this->assertSame($second, $this->app()->error());
+		$this->assertErrorLogged('zzerrorlog logged to the second');
+		$this->assertErrorNotLogged('zzerrorlog logged to the first');
+	}
+
+	public function test_asking_for_the_fake_after_the_real_log_says_what_happened()
+	{
+		$this->usesRealErrorLog();
+
+		$this->expectException(\Exception::class);
+		$this->expectExceptionMessage('this test called usesRealErrorLog()');
+
+		$this->getErrorFake();
 	}
 
 	/**

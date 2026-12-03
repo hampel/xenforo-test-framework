@@ -9,17 +9,55 @@ use XF\Container;
 trait InteractsWithErrors
 {
 	/**
-	 * Allow us to assert that certain errors were (or were not) thrown as a result of executing our test code, without
-	 * side-effects (ie no logs written to database).
+	 * What the container held under `error` before a fake went in, so that usesRealErrorLog()
+	 * can put the same thing back.
+	 *
+	 * @var mixed
+	 */
+	private $forumErrorHandler;
+
+	/**
+	 * Install a fresh error fake: what the code under test logs is kept in memory for the
+	 * assertions below, and nothing is written to the forum's `xf_error_log`.
+	 *
+	 * Every test starts with one installed, so this is only needed to start again from an empty
+	 * fake part-way through a test, or after usesRealErrorLog().
+	 *
+	 * @return Error
 	 */
 	protected function fakesErrors()
 	{
+		if (!($this->app['error'] instanceof Error))
+		{
+			$this->forumErrorHandler = $this->app()->container()->getOriginal('error');
+		}
+
 		$this->swap('error', function (Container $c)
 		{
 			return new Error($this->app);
 		});
 
 		return $this->getErrorFake();
+	}
+
+	/**
+	 * Put the forum's own error handler back for the rest of this test, so that what the code
+	 * under test logs is written to `xf_error_log` as it would be on a live forum.
+	 *
+	 * For a test whose subject is the log itself: one that reads the rows a logged error leaves,
+	 * or that asserts none were written. Run it under UsesDatabaseTransactions, or remove the
+	 * rows it writes.
+	 *
+	 * @return void
+	 */
+	protected function usesRealErrorLog()
+	{
+		if (!($this->app['error'] instanceof Error))
+		{
+			return;
+		}
+
+		$this->swap('error', $this->forumErrorHandler);
 	}
 
 	/**
@@ -31,7 +69,10 @@ trait InteractsWithErrors
 		$manager = $this->app['error'];
 		if (!($manager instanceof Error))
 		{
-			throw new \Exception("Test error fake not set up - call fakesErrors() first");
+			throw new \Exception(
+				"The error fake is not installed: this test called usesRealErrorLog(). "
+				. "Call fakesErrors() to install it again"
+			);
 		}
 		return $manager;
 	}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.46.0
+
+* Every test starts with the error fake installed, so an error or exception logged by the code
+  under test is no longer written to the forum's `xf_error_log` unless the test asks for it. The
+  assertions `fakesErrors()` provides work without calling it. **A test that reads
+  `xf_error_log` for what the code under test logged must now call `usesRealErrorLog()` first** -
+  see `UPGRADING.md`
+* `usesRealErrorLog()` puts the forum's own error handler back for the rest of a test
+* `fakesErrors()` is still available, and installs a fresh, empty fake
+
 ## 5.45.4 (2026-12-02)
 
 * docs: `README.md` and `UPGRADING.md` say that PHPUnit 13 needs PHP 8.4.1, and that Composer does

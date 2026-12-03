@@ -5,6 +5,29 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.46.0
+
+Every test now starts with the error fake installed. Three things to check:
+
+```bash
+grep -rnE 'xf_error_log|XF:ErrorLog' tests/
+grep -rnE 'function usesRealErrorLog\(' tests/
+```
+
+* **A test that reads `xf_error_log` to see what the code under test logged** calls
+  `$this->usesRealErrorLog()` first. That includes a test asserting that nothing was written:
+  with the fake installed it passes whatever the code does. A test that inserts its own rows into
+  the table and reads them back needs no change.
+* **Code under test that acts on whether the error was logged** sees the fake's answer:
+  `logException()` returns `false` from the fake. Call `usesRealErrorLog()` where the test depends
+  on the forum's answer.
+* Rename a `usesRealErrorLog()` of your own. `TestCase` now has a method of that name, and a
+  differently declared one of the same name is a fatal at class load.
+
+Calls to `fakesErrors()` can stay. One made part-way through a test installs an empty fake, so
+errors logged earlier in that test are no longer there to assert on; before, they were in the
+forum's log.
+
 ## 5.45.4
 
 Nothing to do.
