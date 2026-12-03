@@ -302,7 +302,7 @@ Add the following to your addon's [ICODE]composer.json[/ICODE], or create one wi
 
 [CODE=json]{
     "require-dev": {
-        "hampel/xenforo-test-framework": "^5.46",
+        "hampel/xenforo-test-framework": "^5.47",
         "nesbot/carbon": "^3.0"
     },
     "autoload-dev": {
