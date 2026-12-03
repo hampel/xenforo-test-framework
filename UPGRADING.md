@@ -5,12 +5,18 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.46.1
+
+Nothing to do beyond the steps for 5.46.0, which now name one more case.
+
 ## 5.46.0
 
-Every test now starts with the error fake installed. Three things to check:
+Every test now starts with the error fake installed. A constraint of `^5.0` or later already
+allows this release, so the change arrives with a plain `composer update`. Three things to check:
 
 ```bash
 grep -rnE 'xf_error_log|XF:ErrorLog' tests/
+grep -rnE 'xf_error_log|XF:ErrorLog' --include='*.php' --exclude-dir=vendor --exclude-dir=tests .
 grep -rnE 'function usesRealErrorLog\(' tests/
 ```
 
@@ -18,6 +24,9 @@ grep -rnE 'function usesRealErrorLog\(' tests/
   `$this->usesRealErrorLog()` first. That includes a test asserting that nothing was written:
   with the fake installed it passes whatever the code does. A test that inserts its own rows into
   the table and reads them back needs no change.
+* **So does a test of code that reads `xf_error_log` itself**, which the second grep finds: a
+  command or check that logs a probe error and looks for its row, or compares the newest
+  `error_id` before and after. The test may never name the table.
 * **Code under test that acts on whether the error was logged** sees the fake's answer:
   `logException()` returns `false` from the fake. Call `usesRealErrorLog()` where the test depends
   on the forum's answer.

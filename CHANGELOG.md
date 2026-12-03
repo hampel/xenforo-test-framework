@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.46.1
+
+* docs: `UPGRADING.md` for 5.46.0 also covers a test of code that reads `xf_error_log` itself, and
+  says that the change arrives with a plain `composer update`
+
 ## 5.46.0 (2026-12-03)
 
 * Every test starts with the error fake installed, so an error or exception logged by the code
