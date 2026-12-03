@@ -26,7 +26,7 @@ v4 and v5 support the same XenForo and PHP versions; v5 is the current line, and
 v5 runs on PHPUnit 10.5, 11, 12 and 13. PHPUnit 13 needs PHP 8.4.1, and Composer does not select
 it while your addon's `config.platform.php` is below that.
 
-Put the version you picked in your addon's `require-dev` as `^5.45`, `^3.0` and so on - the installation section below
+Put the version you picked in your addon's `require-dev` as `^5.46`, `^3.0` and so on - the installation section below
 shows the whole file.
 
 ## Upgrading
@@ -545,7 +545,7 @@ use Composer, you can simply create a `composer.json` file with the following in
 ```json
 {
     "require-dev": {
-        "hampel/xenforo-test-framework": "^5.45",
+        "hampel/xenforo-test-framework": "^5.46",
         "nesbot/carbon": "^3.0"
     },
     "autoload-dev": {
