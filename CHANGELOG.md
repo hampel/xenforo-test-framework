@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.46.0
+## 5.46.0 (2026-12-03)
 
 * Every test starts with the error fake installed, so an error or exception logged by the code
   under test is no longer written to the forum's `xf_error_log` unless the test asks for it. The
