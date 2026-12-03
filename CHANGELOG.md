@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.46.1
+## 5.46.1 (2026-12-03)
 
 * `usesRealErrorLog()` writes to `xf_error_log` after a test has swapped internal-data, with
   `swapFs('internal-data')` or a directory of its own. It wrote nothing in that test and in every
