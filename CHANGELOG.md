@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.47.1
+
+* `mockEntity()` is found whichever spelling the code under test uses, the short name `XF:User` or
+  the class `\XF\Entity\User`. A mock made with one was ignored by code using the other, and
+  the real entity was used
+* `mockRepository()` is found on XenForo 2.3.0 by code that asks for the repository by its class
+  name or with the `Repository` suffix. The mock was ignored and the real repository ran
+* **A test whose mock was being ignored may now fail**, because the mock is used - see
+  `UPGRADING.md`
+
 ## 5.47.0 (2026-12-03)
 
 * `swapMailTransport()` sends the forum's mail through a transport of the test's own, with

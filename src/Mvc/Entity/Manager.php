@@ -44,7 +44,11 @@ class Manager extends BaseManager
 		$args = [$repositoryClass, $mock];
 
 		$repository = \Mockery::mock(...array_filter($args));
+
+		// XenForo 2.3.0 does not trim the suffix before it looks, so code asking for the class name
+		// looks under the suffixed key there; later releases only ever look under the trimmed one
 		$this->repositories[$identifier] = $repository;
+		$this->repositories[$identifier . 'Repository'] = $repository;
 
 		return $repository;
 	}
@@ -162,16 +166,20 @@ class Manager extends BaseManager
 	 */
 	public function instantiateEntity($shortName, array $values = [], array $relations = [], $options = 0)
 	{
-		if ($shortName && isset($this->mockedEntities[$shortName]))
+		if ($shortName && $this->mockedEntities)
 		{
-			return $this->mockedEntities[$shortName];
+			$key = $this->entityShortName($shortName);
+			if (isset($this->mockedEntities[$key]))
+			{
+				return $this->mockedEntities[$key];
+			}
 		}
 
 		return parent::instantiateEntity($shortName, $values, $relations, $options);
 	}
 
 	/**
-	 * @param $shortName string
+	 * @param $shortName string - the entity short name, or the entity class
 	 * @param bool $inherit - set to true (default) to inherit from the mocked entity, or false to mock a standalone class
 	 * @param (\Closure(MockInterface): mixed)|null $mock
 	 *
@@ -194,8 +202,32 @@ class Manager extends BaseManager
 
 		$entity = \Mockery::mock(...array_filter($args));
 
-		$this->mockedEntities[$shortName] = $entity;
+		$this->mockedEntities[$this->entityShortName($shortName)] = $entity;
 
 		return $entity;
+	}
+
+	/**
+	 * The short name an entity is known by, from either spelling instantiateEntity() accepts: the
+	 * short name or the entity class. A mock is stored and looked up under it, so that the spelling
+	 * a test used need not be the one the code under test uses.
+	 *
+	 * @param string $name
+	 *
+	 * @return string
+	 */
+	protected function entityShortName($name)
+	{
+		$name = (string) $name;
+
+		try
+		{
+			return \XF::classToString($name, '%s\Entity\%s');
+		}
+		catch (\InvalidArgumentException $e)
+		{
+			// a standalone mock may be given a name that is no entity's, which is its own key
+			return $name;
+		}
 	}
 }

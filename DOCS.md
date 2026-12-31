@@ -3161,9 +3161,11 @@ Mock an Entity.
 
 ##### Parameters
 
-* `identifier` - the short class name for the repository 
+* `shortName` - the short name of the entity, or its class name
 * `inherit` - optional - set to false to disable inheritance, thus bypassing the `final function save()` issue
 * `mock` - optional - the mock closure to define expectations on
+
+`XF:User` and `\XF\Entity\User` reach the same mock, whichever of them the code under test uses.
 
 ##### Example:
 

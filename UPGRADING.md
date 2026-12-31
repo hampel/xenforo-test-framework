@@ -5,6 +5,14 @@ Most releases need nothing beyond `composer update`. `CHANGELOG.md` lists everyt
 
 `tests/TestCase.php` is copied into your add-on, so a change to it has to be merged by hand.
 
+## 5.47.1
+
+Nothing to change unless a test starts failing. A mock from `mockEntity()`, and on XenForo 2.3.0
+one from `mockRepository()`, was ignored when the code under test named the class in a different
+way from the test. It is now used, so a test that passed on the real entity or repository can meet
+a call the mock does not expect. Give the mock the expectations the code needs, or
+remove it if the test never needed it.
+
 ## 5.47.0
 
 `swapMailTransport()` is a new protected method on the test case. A helper of that name in your own
