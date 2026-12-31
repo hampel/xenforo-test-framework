@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.47.1
+## 5.47.1 (2027-01-01)
 
 * `mockEntity()` is found whichever spelling the code under test uses, the short name `XF:User` or
   the class `\XF\Entity\User`. A mock made with one was ignored by code using the other, and
